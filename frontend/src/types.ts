@@ -2,6 +2,28 @@ export type Language = 'English' | 'Hindi' | 'Kannada'
 export type InvoiceStatus = 'Overdue' | 'Due soon' | 'Paid' | 'Promise to pay'
 export type PaymentStatus = 'Settled' | 'Processing' | 'Failed'
 export type ApprovalStatus = 'Pending' | 'Approved' | 'Rejected'
+export type ConversationRole = 'user' | 'assistant'
+
+export interface ConversationMessage {
+  id: string
+  role: ConversationRole
+  text: string
+  createdAt: string
+}
+
+export interface DemoConversation {
+  id: string
+  title: string
+  messages: ConversationMessage[]
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ConversationService {
+  list(): Promise<DemoConversation[]>
+  save(conversation: DemoConversation): Promise<void>
+  delete(id: string): Promise<void>
+}
 
 export interface Customer {
   id: string

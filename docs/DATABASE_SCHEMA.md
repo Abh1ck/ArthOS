@@ -1,6 +1,6 @@
 # Database schema — planned, not implemented
 
-There is no database in the current frontend phase. The following is a conceptual future model, not an applied migration or production schema.
+Phase 2.1 configures a local SQLite connection and SQLAlchemy sessions, but intentionally defines no domain models or migration revisions. The following is a conceptual future model, not an applied migration or production schema.
 
 ## Candidate entities
 - `merchants`: merchant identity, owner/contact, locale and timestamps.
@@ -18,4 +18,4 @@ There is no database in the current frontend phase. The following is a conceptua
 ## Data integrity and safety
 Use merchant-scoped foreign keys, integer minor units with currency, unique provider event/reference constraints, transaction-safe payment updates, append-only approval/audit history, soft deletion where legally appropriate, retention controls and encrypted secrets outside ordinary business tables. Define access policies and retention with legal/security review before implementation.
 
-No schema, migrations, database connection, receipt storage, or persistent backend state is included in Phase 1.
+Alembic is configured in `backend/alembic.ini` and `backend/alembic/`; its `target_metadata` remains empty until Phase 2.2. The default local database path is `backend/data/arthos.db`. No schema, financial migrations, receipt storage or domain persistence is included yet.

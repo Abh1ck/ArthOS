@@ -4,6 +4,10 @@ node_modules/
 dist/
 **/dist/
 coverage/
+**/.vite/
+**/.cache/
+**/.turbo/
+**/.pytest_cache/
 
 # Local environment and credentials
 .env
@@ -12,11 +16,31 @@ coverage/
 **/.env
 **/.env.*
 !**/.env.example
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Local tooling
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/settings.json
 *.log
 .DS_Store
 Thumbs.db
+
+# Local runtimes and databases
+.venv/
+**/.venv/
+venv/
+**/venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+*.sqlite3-*

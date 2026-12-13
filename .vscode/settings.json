@@ -1,0 +1,36 @@
+{
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.vite": true,
+    "**/.cache": true,
+    "**/.turbo": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/__pycache__": true,
+    "**/*.db": true,
+    "**/*.db-*": true,
+    "**/*.sqlite": true,
+    "**/*.sqlite3": true,
+    "**/*.sqlite-*": true,
+    "**/*.sqlite3-*": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/coverage": true,
+    "**/.vite": true,
+    "**/.cache": true,
+    "**/.turbo": true,
+    "**/.venv": true,
+    "**/venv": true,
+    "**/__pycache__": true,
+    "**/*.db": true,
+    "**/*.db-*": true,
+    "**/*.sqlite": true,
+    "**/*.sqlite3": true,
+    "**/*.sqlite-*": true,
+    "**/*.sqlite3-*": true
+  }
+}

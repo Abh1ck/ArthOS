@@ -5,6 +5,7 @@ import {
   ChevronDown, CircleDollarSign, ClipboardCheck, FileBarChart, FileCheck2,
   LayoutDashboard, Menu, MessageSquareText, Settings, ShieldCheck, X,
 } from 'lucide-react'
+import { ThemeToggle } from './ThemeToggle'
 import { useDemoStore } from '../store/useDemoStore'
 
 const navigation = [
@@ -56,7 +57,7 @@ export function AppShell() {
         <header className="topbar">
           <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu"><Menu size={19} /></button>
           <div className="breadcrumb"><span>Workspace</span><span>/</span><strong>{current?.label ?? 'Settings'}</strong></div>
-          <div className="topbar-actions"><span className="demo-pill"><span className="online-dot" />Synthetic demo data</span><button className="icon-button notification-button" aria-label={`${pendingCount} pending approvals`} onClick={() => navigate('/approvals')}><Bell size={18} />{pendingCount > 0 && <span className="notification-dot" />}</button><button className="user-button" onClick={() => navigate('/settings')}><span className="user-avatar">RS</span><ChevronDown size={14} /></button></div>
+          <div className="topbar-actions"><span className="demo-pill"><span className="online-dot" />Synthetic demo data</span><ThemeToggle /><button className="icon-button notification-button" aria-label={`${pendingCount} pending approvals`} onClick={() => navigate('/approvals')}><Bell size={18} />{pendingCount > 0 && <span className="notification-dot" />}</button><button className="user-button" onClick={() => navigate('/settings')}><span className="user-avatar">RS</span><ChevronDown size={14} /></button></div>
         </header>
         <div className="page-container"><Outlet /></div>
         <footer className="app-footer">ArthOS is a frontend-only prototype. No payments, messages, AI calls, or receipt verification are live.</footer>

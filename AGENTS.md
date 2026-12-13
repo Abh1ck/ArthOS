@@ -2,11 +2,14 @@
 
 ## Project scope
 - Build the frontend prototype in `frontend/`; do not initialize another frontend.
-- Phase 1 is frontend-only. Do not implement backend services, databases, MCP servers, live AI, payment, messaging, bank, OCR, or speech integrations without explicit approval.
+- Phase 1 frontend is complete. Backend work is authorized only in the explicitly approved Phase 2 sequence documented in `NEXT_STEPS.md`; do not skip phases.
+- Current backend state is Phase 2.1 foundation only. Do not add domain models/migrations before Phase 2.2, seed data before Phase 2.3, finance services before Phase 2.4, business REST APIs before Phase 2.5, or proceed past a phase boundary without developer direction.
+- Do not integrate external AI, payment, messaging, bank, OCR, or speech services without explicit approval.
 - Keep synthetic data and every simulated action clearly labelled. Never describe a preview as a live integration or real verification.
 - Before a major task, read `CURRENT_STATE.md`, `PROJECT_PROGRESS.md`, and this file. Inspect existing code and Git status before editing.
 - After meaningful work, update `PROJECT_PROGRESS.md` and `CURRENT_STATE.md` with completed work, files, tests, limitations, and the next exact step.
-- Stop after Phase 1 and wait for the product owner's visual review and explicit approval.
+- Keep the approved frontend unchanged unless the developer explicitly requests frontend work.
+- Use the existing backend environment at `backend/.venv`; do not create another environment or install dependencies without checking first.
 
 ## Frontend conventions
 - React + TypeScript + Vite; use strict types and existing dependencies where practical.
@@ -17,9 +20,13 @@
 - Match `docs/DESIGN_SYSTEM.md`. Use compact, restrained fintech UI, with emerald as the accent and no fake live-service states.
 
 ## Validation
-Run from `frontend/`:
+Run frontend validation from `frontend/`:
 - `npm run build`
 - `npm run lint`
 - `npm test`
+
+Run backend validation from `backend/` with the existing environment:
+- `.\.venv\Scripts\python.exe -m pytest`
+- `.\.venv\Scripts\python.exe -m alembic history`
 
 Do not claim a behavior is complete unless it has been exercised by a test or documented manual check. Do not commit or push without explicit approval. Protect local secrets with `.gitignore`.

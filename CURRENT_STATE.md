@@ -1,33 +1,37 @@
 # Current state
 
 ## Scope and status
-Phase 1 frontend prototype is implemented and validated. Do not start backend development. Stop here and wait for the owner's visual review and explicit design approval.
+Phase 1.1 frontend refinement is complete and preserved. **Phase 2.1 backend foundation is implemented.** The backend has no financial models, migrations, seed dataset, finance services, or business REST endpoints yet. No external API/AI/provider integration was added.
 
-## Workspace facts
-- Existing frontend: `frontend/`, React + TypeScript + Vite. Reused rather than initialized another app.
-- `design-references/dashboard-reference.webp` and `design-references/chatbot-reference.webp` are zero-byte files. They could not be visually inspected. Written design requirements were used instead.
-- Git's initial status showed the provided `frontend/` and `design-references/` as untracked. No commit exists on `main`; preserve the owner's existing files and do not commit.
+## Workspace and Git
+- Existing React + TypeScript + Vite app in `frontend/` was retained; no duplicate frontend was initialized.
+- Current supplied checkpoint: `8d14c33`. Phase 1.1 changes are uncommitted; no commit or push was made.
+- Both `design-references/dashboard-reference.webp` and `design-references/chatbot-reference.webp` are zero-byte files, so only the written design specification could be followed.
+- Use the existing Python 3.13.7 environment at `backend\.venv\Scripts\python.exe`; do not create a replacement environment. Dependencies were inspected and `pip check` reported no broken requirements before implementation.
 
-## Implemented
-- All 14 requested product areas as routed screens; login and onboarding are separate setup routes.
-- Shared sidebar/header, responsive financial layout, Recharts charts, accessible interaction controls, tables, dialog previews, CSV export and Sonner notifications.
-- Deterministic centralized Sharma Electronics mock dataset and finance calculations. Baseline cash-flow fixture is ₹50,000 cash, ₹70,000 upcoming obligations, ₹12,000 expected receipts counted once, ₹8,000 shortage and ₹15,000 potential recovery.
-- Shared local state for simulated invoice payments, payment promises, receipt review records and approvals. No provider, AI, messaging, speech, bank, or receipt-verification calls.
-- Required project and architecture documentation under the root and `docs/`.
-- Vitest tests for summary math, INR formatting, transaction state updates, route navigation and approval UI.
+## Implemented in Phase 1.1
+- Preserved all 15 routes and split the previous monolithic `pages.tsx` into individual modules in `frontend/src/pages/`.
+- Added global light/dark CSS tokens, system-preference initialization, persistent explicit selection, and Sun/Moon toggles. Charts, surfaces, notices, forms, tables, dialogs and navigation use the shared tokens.
+- Added responsive assistant conversation history with local synthetic conversations, automatic titles, date grouping, search, create, restore, rename, and confirmed delete.
+- Added typed conversation/message/service contracts, a validated browser localStorage adapter, and shared Zustand history state.
+- Improved voice controls and clearly exposed local microphone recording and unavailable speech-to-text/text-to-speech states in English, Hindi and Kannada.
+- Removed only verified-unused starter assets/files and direct dependencies. Added generated-file/secret ignores and VS Code Explorer/search exclusions.
+- Browser verification fixed the rename-form button overlap and mobile delete-dialog stacking issue. Light/dark appearance and 375px dashboard/assistant/voice layouts were checked; no horizontal overflow was observed.
 
-## Files and structure
-- `frontend/src/App.tsx`, `pages.tsx`, `App.css`, `index.css`
-- `frontend/src/components/`, `data/`, `lib/`, `services/`, `store/`, `types.ts`
-- `frontend/src/app.test.tsx`, `frontend/src/lib/finance.test.ts`
-- Root docs: `AGENTS.md`, `README.md`, `PROJECT_PROGRESS.md`, `CURRENT_STATE.md`, `NEXT_STEPS.md`, `KNOWN_ISSUES.md`
-- Product docs: `docs/PRODUCT_REQUIREMENTS.md`, `DESIGN_SYSTEM.md`, `ARCHITECTURE.md`, `API_CONTRACT.md`, `DATABASE_SCHEMA.md`, `AI_AGENTS.md`, `MCP_TOOLS.md`, `DEMO_GUIDE.md`
+## Validation
+- Phase 1.1: `npm run build`, `npm run lint`, `npx vitest run` (16 tests), and browser checks passed; Vite reports a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip).
+- Phase 2.1: `backend\.venv\Scripts\python.exe -m pytest backend\tests` passes 13 tests; `alembic history` and `alembic current` (with in-memory SQLite), Python compileall, and `pip check` also pass. One upstream Starlette deprecation warning notes its TestClient/httpx integration; no dependencies were installed.
+- `git diff --check` passes. No commit or push was made.
 
-## Verification completed
-- `npm run build`: passed. Vite warns that the minified JS chunk is 864.26 kB (247.84 kB gzip); this is a non-blocking bundle-size warning.
-- `npm run lint`: passed with no findings.
-- `npm test`: passed; 9 tests in 2 files.
-- Browser: all 15 routes rendered. Desktop landing/dashboard and 390px mobile dashboard inspected; mobile has no horizontal overflow. Assistant demo preview/approval-card action, a recovery partial payment carried into the ledger through in-app navigation, and a recorded payment promise were checked.
+## Approved Phase 2 sequence
+1. **Phase 2.1 — Backend foundation:** complete.
+2. **Phase 2.2 — Database models and Alembic migrations:** next; define the domain schema and initial migration.
+3. **Phase 2.3 — Interconnected synthetic financial dataset:** seed linked, deterministic synthetic records after schema is approved.
+4. **Phase 2.4 — Financial service layer:** derive and mutate financial state through tested services.
+5. **Phase 2.5 — REST API implementation:** expose approved services via versioned, validated endpoints.
+6. **Phase 2.6 — Backend verification:** run full backend checks and integration verification.
 
-## Exact next step
-Review the rendered frontend for design approval. The image references were empty, so direct visual matching is unavailable. Do not begin backend or additional phase work before explicit approval.
+Stop after each phase and await developer direction before moving to the next. Do not modify the frontend or configure external integrations without a separate explicit request.
+
+## Exact next task
+**Phase 2.2 — Database models and Alembic migrations.**

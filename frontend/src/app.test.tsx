@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 import { initialDemoData } from './data/mockData'
+import { useConversationStore } from './store/useConversationStore'
 import { useDemoStore } from './store/useDemoStore'
+
+const matchMediaDescriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia')
 
 afterEach(() => {
   cleanup()
+  localStorage.removeItem('arthos-theme')
+  localStorage.removeItem('arthos-demo-conversations')
+  document.documentElement.removeAttribute('data-theme')
+  if (matchMediaDescriptor) Object.defineProperty(window, 'matchMedia', matchMediaDescriptor)
+  else Reflect.deleteProperty(window, 'matchMedia')
+  useConversationStore.setState({ conversations: [], activeConversationId: null, loading: false, error: null })
   useDemoStore.setState({
     data: structuredClone(initialDemoData),
     updateApproval: useDemoStore.getState().updateApproval,
@@ -27,6 +36,105 @@ describe('workspace interactions', () => {
     expect(await screen.findByRole('heading', { name: /bring dues back in view/i })).toBeTruthy()
     expect(window.location.pathname).toBe('/recovery')
   })
+
+  it('renders every existing route', async () => {
+    const routes: [string, string][] = [
+      ['/', 'More clarity'],
+      ['/login', 'Welcome to your'],
+      ['/onboarding', 'A workspace that'],
+      ['/dashboard', 'Good morning, Rajesh'],
+      ['/assistant', 'Good morning, Rajesh'],
+      ['/finance', 'Know where you stand'],
+      ['/recovery', 'Bring dues back in view'],
+      ['/reconciliation', 'Make every payment add up'],
+      ['/security', 'Review receipts with care'],
+      ['/growth', 'Find the signal in your sales'],
+      ['/voice', 'Talk through the numbers'],
+      ['/transactions', 'Your payment ledger'],
+      ['/reports', 'Useful numbers, clearly presented'],
+      ['/approvals', 'You’re in control'],
+      ['/settings', 'Your workspace preferences'],
+    ]
+
+    for (const [path, heading] of routes) {
+      cleanup()
+      window.history.pushState({}, '', path)
+      render(<App />)
+      const pageHeading = await screen.findByRole('heading', { level: 1 })
+      expect(pageHeading.textContent).toContain(heading)
+    }
+  })
+
+  it('uses the system theme first and persists explicit theme changes', async () => {
+    localStorage.removeItem('arthos-theme')
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockReturnValue({ matches: true }),
+    })
+    window.history.pushState({}, '', '/dashboard')
+    const user = userEvent.setup()
+    render(<App />)
+
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    await user.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('arthos-theme')).toBe('light')
+    await user.click(screen.getByRole('button', { name: 'Switch to dark mode' }))
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('arthos-theme')).toBe('dark')
+    await user.click(screen.getByRole('button', { name: 'Switch to light mode' }))
+    cleanup()
+    render(<App />)
+    expect(document.documentElement.dataset.theme).toBe('light')
+  })
+
+  it('shows real microphone unavailability without simulating recording or transcription', async () => {
+    window.history.pushState({}, '', '/voice')
+    render(<App />)
+
+    expect(await screen.findByText('Live transcription unavailable')).toBeTruthy()
+    expect(screen.getByText('This browser does not support local microphone recording.')).toBeTruthy()
+    expect(screen.queryByText('No audio is being captured.')).toBeNull()
+  })
+
+  it('creates, searches, restores, renames, and confirms local conversations', async () => {
+    window.history.pushState({}, '', '/assistant')
+    const user = userEvent.setup()
+    render(<App />)
+
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    await user.click(screen.getAllByRole('button', { name: 'New conversation' })[0])
+    await user.type(screen.getByRole('textbox', { name: 'Message ArthOS' }), 'How much cash will I have next week?')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(await screen.findByText(/Demo preview: based on synthetic records/)).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'New conversation' }))
+    await user.type(screen.getByRole('textbox', { name: 'Message ArthOS' }), 'Which customers should I follow up with?')
+    await user.click(screen.getByRole('button', { name: 'Send message' }))
+    expect(await screen.findByText('Which customers should I follow up with?')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    expect(screen.getByRole('heading', { name: 'Today' })).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: /How much cash.*(?:AM|PM)/ }))
+    expect(screen.getByText('How much cash will I have next week?')).toBeTruthy()
+
+    await user.click(screen.getByRole('button', { name: 'History' }))
+    await user.click(screen.getByRole('button', { name: 'Rename How much cash will I have next week?' }))
+    const titleInput = screen.getByRole('textbox', { name: 'Conversation title' })
+    await user.clear(titleInput)
+    await user.type(titleInput, 'Cash plan')
+    await user.click(screen.getByRole('button', { name: 'Save conversation title' }))
+    expect(await screen.findByRole('button', { name: 'Rename Cash plan' })).toBeTruthy()
+
+    const search = screen.getByRole('textbox', { name: 'Search conversations' })
+    await user.type(search, 'Cash plan')
+    expect(screen.getByText('Cash plan')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Which customers/ })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Delete Cash plan' }))
+    expect(screen.getByRole('alertdialog')).toBeTruthy()
+    await user.click(screen.getByRole('button', { name: 'Delete conversation' }))
+    expect(await screen.findByText('No conversations found')).toBeTruthy()
+  }, 10000)
 
   it('approves an action locally and moves it into action history', async () => {
     window.history.pushState({}, '', '/approvals')

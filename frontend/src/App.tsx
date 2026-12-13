@@ -2,15 +2,19 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import './App.css'
 import { AppShell } from './components/Shell'
+import { ThemeProvider } from './ThemeProvider'
+import { useTheme } from './theme'
 import {
   ApprovalsPage, AssistantPage, DashboardPage, FinancePage, GrowthPage, LandingPage,
   LoginPage, OnboardingPage, ReconciliationPage, RecoveryPage, ReportsPage, SecurityPage,
   SettingsPage, TransactionsPage, VoicePage,
 } from './pages'
 
-export default function App() {
+function AppRoutes() {
+  const { theme } = useTheme()
+
   return <BrowserRouter>
-    <Toaster position="bottom-right" richColors />
+    <Toaster position="bottom-right" richColors theme={theme} />
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -32,4 +36,8 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   </BrowserRouter>
+}
+
+export default function App() {
+  return <ThemeProvider><AppRoutes /></ThemeProvider>
 }

@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+from collections.abc import AsyncGenerator
+from contextlib import asynccontextmanager
+from uuid import uuid4
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import RequestResponseEndpoint
+from starlette.responses import Response
+
+from app.api.routes import router
+from app.core.config import Settings, get_settings
+from app.core.errors import install_exception_handlers
+from app.core.logging import configure_logging
+from app.db.session import create_database_engine, create_session_factory
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    app_settings = settings or get_settings()
+    configure_logging(app_settings.log_level)
+    database_engine = create_database_engine(app_settings.database_url)
+
+    @asynccontextmanager
+    async def lifespan(_application: FastAPI) -> AsyncGenerator[None, None]:
+        assert _application.state.db_engine is database_engine
+        try:
+            yield
+        finally:
+            database_engine.dispose()
+
+    application = FastAPI(
+        title=app_settings.app_name,
+        version="0.1.0",
+        description="ArthOS backend foundation. Financial features are not implemented yet.",
+        lifespan=lifespan,
+    )
+    application.state.settings = app_settings
+    application.state.db_engine = database_engine
+    application.state.session_factory = create_session_factory(database_engine)
+    application.include_router(router)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=app_settings.cors_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "OPTIONS"],
+        allow_headers=["Content-Type", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+    install_exception_handlers(application)
+
+    @application.middleware("http")
+    async def add_request_id(
+        request: Request,
+        call_next: RequestResponseEndpoint,
+    ) -> Response:
+        request_id = str(uuid4())
+        request.state.request_id = request_id
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = request_id
+        return response
+
+    return application
+
+
+app = create_app()

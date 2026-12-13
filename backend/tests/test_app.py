@@ -10,14 +10,14 @@ from app.core.config import Settings
 from app.main import create_app
 
 
-def test_root_reports_backend_foundation(client: TestClient) -> None:
+def test_root_reports_backend_status(client: TestClient) -> None:
     response = client.get("/")
 
     assert response.status_code == 200
     assert response.json() == {
         "service": "ArthOS API",
         "status": "operational",
-        "message": "ArthOS backend foundation is running.",
+        "message": "ArthOS backend is operational.",
     }
 
 

@@ -22,7 +22,7 @@ def root(settings: Settings = Depends(get_app_settings)) -> dict[str, str]:
     return {
         "service": settings.app_name,
         "status": "operational",
-        "message": "ArthOS backend foundation is running.",
+        "message": "ArthOS backend is operational.",
     }
 
 

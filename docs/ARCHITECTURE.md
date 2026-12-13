@@ -44,7 +44,7 @@ The first backend foundation lives in `backend/` and uses the existing Python 3.
 - `alembic.ini`, `alembic/env.py`, `alembic/script.py.mako`: Alembic migration tooling; `env.py` now uses registered model metadata.
 - `tests/`: API behavior, CORS, errors, database and configuration foundation checks.
 
-Local config template is `backend/.env.example`; the default SQLite file is `backend/data/arthos.db` and is ignored by Git. Error responses include `X-Request-ID`. CORS defaults are limited to the local Vite development origins and only GET/OPTIONS. The `/`, `/health`, `/ready`, and `/status` endpoints remain operational endpoints only.
+Local config template is `backend/.env.example`; the default SQLite file is `backend/data/arthos.db` and is ignored by Git. Error responses include `X-Request-ID`. CORS defaults are limited to the local Vite development origins and the methods/headers needed for the API. The `/`, `/health`, `/ready`, and `/status` endpoints remain operational endpoints.
 
 ### Phase 2.2 domain schema and migrations
 
@@ -62,7 +62,7 @@ Local config template is `backend/.env.example`; the default SQLite file is `bac
 - `scripts/seed/validator.py` checks all schema table counts, tenant ownership, invoice calculations and allocations, reversals, running and closing balances, canonical supplier obligations, settlements/reconciliation, approval and receipt safety, and the six scenario targets.
 - `scripts/validate_data.py` opens the configured SQLite file read-only and prints privacy-safe counts, scenario totals, merchant IDs, date range and a deterministic fingerprint.
 - The default local SQLite database is seeded with seed `42`, as-of `2026-12-13`. The dataset is documented in [DATASET.md](./DATASET.md), with scenario details in [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md).
-- Phase 2.4 now supplies a domain service layer over this data; there is still no business API, AI execution, receipt file storage, authentication/authorization layer or external provider connection. The backend data is not connected to the frontend.
+- Phase 2.4 supplies the domain service layer over this data; Phase 2.5 exposes selected services through demo-authenticated business APIs. There is still no AI execution, receipt file storage, external provider connection, or frontend API integration.
 - Because the schema has no opening-balance column, explicitly labeled synthetic opening-balance and owner-draw transactions establish target cash with a nonnegative running balance. These balance-sheet movements affect cash but are not income or operating expenses. A supplier-bill-linked expense represents the same bill and is not another cash obligation.
 
 ## Phase 2.4 financial service layer
@@ -78,7 +78,16 @@ Local config template is `backend/.env.example`; the default SQLite file is `bac
 - `app/services/conversations.py` persists tenant-scoped messages and manages conversation title, language, archive and restore state. It does not call an AI or speech service.
 - `app/services/approvals.py` validates requester/approver scope, prevents self-approval, handles idempotency and expiry, conditionally changes pending decisions and writes audit records. Approval does not execute its action.
 - `app/services/dashboard.py` combines finance, growth, recovery, reconciliation, security and pending-approval summaries.
-- Every database-facing service accepts an explicit merchant scope and filters its reads/writes; pure calculations are tenant-independent. Mutating calls flush within the caller's SQLAlchemy session and do not commit; HTTP request handlers must provide the transaction boundary and rollback on failure. These services are not yet exposed by business endpoints or protected by authentication middleware.
+- Every database-facing service accepts an explicit merchant scope and filters its reads/writes; pure calculations are tenant-independent. Mutating calls flush within the caller's SQLAlchemy session and do not commit; HTTP request handlers must provide the transaction boundary and rollback on failure.
+
+## Phase 2.5 REST API
+
+- `app/api/auth.py` issues/verifies short-lived HMAC-signed demo bearer tokens. `POST /api/v1/auth/demo-login` requires a private `ARTHOS_DEMO_LOGIN_SECRET`, an active synthetic demo user, and an active merchant; the route is disabled in production. This is a local demo mechanism, not production authentication.
+- `app/api/dependencies.py` owns one transaction per request and revalidates the token's active user and merchant on each protected request. Business queries derive merchant scope exclusively from this actor; clients cannot choose a tenant with a request parameter or header.
+- `app/api/v1/` contains typed schemas, paginated finance reads, dashboard/forecast/growth APIs, transaction CSV export, approval/recovery/reconciliation/security workflows, and conversation persistence. Route handlers call Phase 2.4 services for financial calculations and domain decisions.
+- Error handling maps service not-found/conflict/business-validation failures to 404/409/422, preserves `WWW-Authenticate`, and keeps unexpected exception details out of responses. The request-scoped transaction commits only on success and rolls back on errors.
+- Reminder drafts remain unsent; approvals do not execute actions; receipt comparison never verifies a receipt; persisted conversation prompts do not invoke AI. Payment posting, profile mutation, agent runs, and external services are not part of this phase.
+- The frontend still uses its local mock adapter; no backend client integration was added.
 
 Financial calculations currently require INR because persisted amounts are expressed in paise. The current schema also has no explicit inventory/returns accounting, structured recovery-confidence field or bank-cleared cash model. Production support for these areas needs domain/schema decisions before implementation.
 
@@ -87,8 +96,8 @@ Financial calculations currently require INR because persisted amounts are expre
 2. Phase 2.2 — Database models and Alembic migrations (complete).
 3. Phase 2.3 — Interconnected synthetic financial dataset (complete).
 4. Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine (complete).
-5. Phase 2.5 — REST API implementation (next; await developer direction).
-6. Phase 2.6 — Backend verification.
+5. Phase 2.5 — REST API implementation (complete).
+6. Phase 2.6 — Backend verification (next; await developer direction).
 
 Stop after each phase and await direction. No external providers, AI, messaging, payments, bank, OCR, or speech integration is authorized by this sequence.
 

@@ -1,6 +1,6 @@
 # ArthOS backend
 
-Phase 2.4 includes the FastAPI system foundation, a tenant-scoped SQLAlchemy schema and financial/domain service layer, the initial Alembic migration, and a deterministic synthetic demo dataset. The backend is not connected to the frontend and still has no business endpoints, authentication/authorization layer, agent execution, or external provider integrations.
+Phase 2.5 includes the FastAPI foundation, tenant-scoped SQLAlchemy schema and financial/domain service layer, deterministic synthetic data, and authenticated versioned REST endpoints. The frontend is not connected to the API. Demo authentication is for local synthetic data only; no agent execution or external provider integration is configured.
 
 ## Environment
 
@@ -11,6 +11,8 @@ Use the existing project environment; do not create another one:
 ```
 
 The default SQLite database is `backend/data/arthos.db`, ignored by Git. Configuration may be supplied through `backend/.env` or `ARTHOS_`-prefixed environment variables. Do not put credentials or real merchant information in local demo data.
+
+Set a private `ARTHOS_DEMO_LOGIN_SECRET` value of at least 32 characters in `backend/.env` to enable `POST /api/v1/auth/demo-login`; send it in the `X-Demo-Login-Key` header. Demo login is disabled when the environment is production. Never put this value in frontend code or commit it. The API routes are under `/api/v1`; see [`../docs/API_CONTRACT.md`](../docs/API_CONTRACT.md).
 
 ## Schema and migrations
 
@@ -60,4 +62,4 @@ Migration tests use temporary SQLite databases. Preserve the existing `.venv`; i
 
 ## Phase boundary
 
-The next approved task is **Phase 2.5 — REST API implementation**. Phase 2.4 is complete. Do not start business REST APIs before developer direction or configure external integrations without separate approval.
+The next approved task is **Phase 2.6 — Backend verification**. Phase 2.5 REST API implementation is complete. Do not start Phase 2.6 or configure external integrations without developer direction.

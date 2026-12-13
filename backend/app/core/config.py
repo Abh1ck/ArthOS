@@ -4,7 +4,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "production"] = "development"
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
     database_url: str = "sqlite:///./data/arthos.db"
+    demo_login_secret: SecretStr | None = None
     cors_origins: list[str] = [
         "http://localhost:5173",
         "http://127.0.0.1:5173",
@@ -32,6 +33,16 @@ class Settings(BaseSettings):
     def require_sqlite(cls, value: str) -> str:
         if not value.startswith("sqlite:"):
             raise ValueError("Phase 2.1 supports SQLite database URLs only.")
+        return value
+
+    @field_validator("demo_login_secret")
+    @classmethod
+    def require_long_demo_login_secret(
+        cls,
+        value: SecretStr | None,
+    ) -> SecretStr | None:
+        if value is not None and len(value.get_secret_value()) < 32:
+            raise ValueError("Demo login secret must be at least 32 characters.")
         return value
 
 

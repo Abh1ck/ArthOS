@@ -4,10 +4,10 @@ ArthOS is a hackathon prototype for an autonomous financial employee for Indian 
 
 ## Current implementation
 - React, TypeScript and Vite frontend in [`frontend/`](frontend/).
-- Phase 2.4 backend in [`backend/`](backend/): FastAPI foundation, SQLite sessions, 26 tenant-scoped SQLAlchemy models, an initial Alembic migration, deterministic synthetic data, and tenant-scoped financial/domain services.
+- Phase 2.5 backend in [`backend/`](backend/): FastAPI foundation, SQLite sessions, 26 tenant-scoped SQLAlchemy models, deterministic synthetic data, tenant-scoped financial/domain services, and authenticated versioned REST endpoints.
 - Fourteen product areas: landing, demo login, onboarding, dashboard, AI assistant, finance manager, payment recovery, payment reconciliation, payment security, growth insights, voice assistant, transactions, reports, approval center, and settings. Login and onboarding are separate routes within the combined setup journey.
 - Central deterministic demo records, calculated finance metrics and shared local interactions.
-- Backend data and services are not connected to the frontend. Business REST APIs, authentication/authorization, agent execution, external AI, payment, messaging, receipt verification, bank, and speech integrations are not implemented.
+- The frontend still uses its local mock adapter and is not connected to the backend. Demo bearer authentication and business REST reads/workflow actions are available; agent execution, payment posting, external AI, messaging, receipt verification, bank, and speech integrations are not implemented.
 
 See [`CURRENT_STATE.md`](CURRENT_STATE.md), [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md), [`NEXT_STEPS.md`](NEXT_STEPS.md), and [`docs/`](docs/) for scope and architecture.
 
@@ -25,7 +25,9 @@ cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-The backend exposes `GET /`, `/health`, `/ready`, and `/status`; interactive API documentation is available at `/docs`. Apply the local schema from `backend/` with `.\.venv\Scripts\python.exe -m alembic upgrade head`. Copy `.env.example` to `.env` to override local settings. The ignored default SQLite database is initialized and seeded for local development.
+The backend exposes `GET /`, `/health`, `/ready`, `/status`, and `/api/v1` routes; interactive API documentation is available at `/docs`. Apply the local schema from `backend/` with `.\.venv\Scripts\python.exe -m alembic upgrade head`. Copy `.env.example` to `.env` to override local settings. Set a private `ARTHOS_DEMO_LOGIN_SECRET` of at least 32 characters to enable local demo login; demo login is disabled in production. The ignored default SQLite database is initialized and seeded for local development.
+
+See [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md) for authentication, endpoints, and explicit demo limitations.
 
 The local database has the Phase 2.3 seed-42 demo dataset (`as-of 2026-12-13`). Validate it read-only from `backend/` with:
 ```powershell

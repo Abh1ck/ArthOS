@@ -9,7 +9,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.base import RequestResponseEndpoint
 from starlette.responses import Response
 
+from app.api.auth import DemoTokenManager
 from app.api.routes import router
+from app.api.v1.routes import router as v1_router
 from app.core.config import Settings, get_settings
 from app.core.errors import install_exception_handlers
 from app.core.logging import configure_logging
@@ -31,20 +33,34 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     application = FastAPI(
         title=app_settings.app_name,
-        version="0.1.0",
-        description="ArthOS backend foundation. Financial features are not implemented yet.",
+        version="0.2.0",
+        description=(
+            "ArthOS REST API. Financial records and actions are synthetic demo data; "
+            "external integrations are not configured."
+        ),
         lifespan=lifespan,
     )
     application.state.settings = app_settings
     application.state.db_engine = database_engine
     application.state.session_factory = create_session_factory(database_engine)
+    application.state.demo_token_manager = (
+        DemoTokenManager(app_settings.demo_login_secret)
+        if app_settings.demo_login_secret is not None
+        else None
+    )
     application.include_router(router)
+    application.include_router(v1_router)
     application.add_middleware(
         CORSMiddleware,
         allow_origins=app_settings.cors_origins,
         allow_credentials=False,
-        allow_methods=["GET", "OPTIONS"],
-        allow_headers=["Content-Type", "X-Request-ID"],
+        allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-Demo-Login-Key",
+            "X-Request-ID",
+        ],
         expose_headers=["X-Request-ID"],
     )
     install_exception_handlers(application)

@@ -85,5 +85,18 @@
 - Default local seed remains unchanged; read-only validation retained fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`. No dependency was installed and the Python 3.13.7 venv was reused.
 - The frontend was not modified or retested. Business APIs, auth, external services and accounting structures for inventory, sales returns and FX remain out of scope.
 
+## Phase 2.5 — REST API implementation
+- Added `backend/app/api/auth.py` and `dependencies.py` for HMAC-signed, eight-hour demo bearer tokens and a transactional request session. Demo login requires a private secret of at least 32 characters, only accepts active synthetic demo users, rechecks active user/merchant state on each request, and is disabled in production.
+- Added `backend/app/api/v1/` request/response schemas and routes for merchant and actor information, dashboard/financial summaries, paginated transactions/invoices/customers/expenses/settlements, growth metrics, forecasts, transaction CSV export, approval decisions, recovery candidates and unsent reminder drafts, reconciliation review, security evidence, and conversation persistence.
+- Business queries derive tenant scope only from the verified bearer token. Existing services remain the source of financial calculations and business rules. HTTP request transactions commit on success and roll back on failure; shared error handlers map domain failures and preserve authentication headers.
+- Added migration-backed API tests in `backend/tests/test_api_v1.py` using isolated temporary SQLite databases. Coverage includes authentication, cross-tenant parameter resistance, pagination, the exact cash-shortage scenario, forecast creation, conversation persistence/archive/restore, approval decisions, unsent reminder drafts, reconciliation review, security summary, CSV export and production demo-login disablement.
+- Updated the API contract, architecture, root/backend READMEs, contributor state, next-step and issue documentation. The frontend and default synthetic database were not modified; no dependencies or integrations were added.
+
+## Phase 2.5 validation
+- Full backend suite: **46 passed**; one upstream Starlette/httpx TestClient deprecation warning remains.
+- Focused API/system suite: **15 passed** across `tests/test_api_v1.py` and `tests/test_app.py`.
+- Alembic history, Python `compileall`, Pylance workspace diagnostics, read-only dataset validation and `git diff --check` passed. Dataset fingerprint remained `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
+- API tests applied the existing migration and seeded only isolated temporary databases. The project `.venv` and local default database were preserved.
+
 ## Next
-Continue at **Phase 2.5 — REST API implementation** only after developer direction. Keep the approved frontend unchanged and stop at the phase boundary.
+Continue at **Phase 2.6 — Backend verification** only after developer direction. Keep the approved frontend unchanged and stop at the phase boundary.

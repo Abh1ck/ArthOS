@@ -10,6 +10,12 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.services.common import (
+    ServiceConflictError,
+    ServiceNotFoundError,
+    ServiceValidationError,
+)
+
 logger = logging.getLogger(__name__)
 
 
@@ -27,6 +33,7 @@ def _error_response(
     code: str,
     message: str,
     details: Any = None,
+    headers: Mapping[str, str] | None = None,
 ) -> JSONResponse:
     error: dict[str, Any] = {
         "code": code,
@@ -35,10 +42,12 @@ def _error_response(
     }
     if details is not None:
         error["details"] = details
+    response_headers = dict(headers or {})
+    response_headers["X-Request-ID"] = error["request_id"]
     return JSONResponse(
         status_code=status_code,
         content={"error": error},
-        headers={"X-Request-ID": error["request_id"]},
+        headers=response_headers,
     )
 
 
@@ -75,7 +84,50 @@ def install_exception_handlers(app: FastAPI) -> None:
         else:
             code = "http_error"
             message = str(detail)
-        return _error_response(request, exc.status_code, code, message)
+        return _error_response(
+            request,
+            exc.status_code,
+            code,
+            message,
+            headers=exc.headers,
+        )
+
+    @app.exception_handler(ServiceNotFoundError)
+    async def handle_service_not_found(
+        request: Request,
+        _exc: ServiceNotFoundError,
+    ) -> JSONResponse:
+        del _exc
+        return _error_response(
+            request,
+            404,
+            "not_found",
+            "The requested record was not found.",
+        )
+
+    @app.exception_handler(ServiceConflictError)
+    async def handle_service_conflict(
+        request: Request,
+        exc: ServiceConflictError,
+    ) -> JSONResponse:
+        return _error_response(
+            request,
+            409,
+            "conflict",
+            str(exc),
+        )
+
+    @app.exception_handler(ServiceValidationError)
+    async def handle_service_validation(
+        request: Request,
+        exc: ServiceValidationError,
+    ) -> JSONResponse:
+        return _error_response(
+            request,
+            422,
+            "business_rule_violation",
+            str(exc),
+        )
 
     @app.exception_handler(Exception)
     async def handle_unexpected_error(

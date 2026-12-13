@@ -1,12 +1,12 @@
 # Current state
 
 ## Scope and status
-Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, 2.3, and 2.4 are complete.** Phase 2.4 added deterministic, tenant-scoped service calculations over the existing schema and synthetic dataset. The frontend is not connected to the backend dataset.
+Phase 1.1 remains complete and unchanged. **Phases 2.1 through 2.5 are complete.** Phase 2.5 exposes the Phase 2.4 services through authenticated, merchant-scoped REST endpoints. The frontend is not connected to the backend API.
 
 ## Workspace and Git
-- Current `HEAD` is `6bd0fc9`; no commit or push was made for Phase 2.4.
-- Phase 2.4 source, tests, and documentation changes are uncommitted. The pre-existing unrelated root item shown by `git status` was left untouched.
-- The default local SQLite database at `backend/data/arthos.db` was confirmed absent before the existing migration was applied. It now contains the Phase 2.3 synthetic dataset and remains Git-ignored.
+- Current `HEAD` is `fccb4e9`; no commit or push was made.
+- Phase 2.4 and 2.5 source, tests, and documentation changes are uncommitted. The pre-existing unrelated untracked root item shown by `git status` was left untouched.
+- The default local SQLite database at `backend/data/arthos.db` contains the Phase 2.3 synthetic dataset and remains Git-ignored. Phase 2.5 tests used isolated temporary SQLite databases.
 - The supplied dashboard and chatbot reference images remain zero bytes; prior design work followed the written specification.
 - Use only Python 3.13.7 at `backend\.venv\Scripts\python.exe`. No package was installed during Phase 2.3.
 
@@ -33,10 +33,18 @@ Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, 2.3, and 2.4 are co
 - Invoice totals and balances derive from item lines and successful incoming allocations. Pending/failed transactions and refunded originals do not count as paid; successful reversals affect cash, not invoice revenue. Tax is reported separately from net sales, discounts reduce revenue, and item cost snapshots determine COGS.
 - Cash flow counts successful/refunded ledger transactions, excludes pending/failed activity, counts supplier bills once (not their linked expense rows), caps expected promise receipts against open invoice balances, and reports tagged potential recovery separately. The Sharma Electronics service result matches ₹50,000 cash, ₹12,000 expected receipts, ₹70,000 upcoming obligations, −₹8,000 projected closing cash, and ₹15,000 separate potential recovery.
 - Recovery actions are draft-only and require consent before an external-channel draft. Reconciliation review and approval decisions are explicit human actions with audit entries; approval never executes the proposed action. Receipt comparison uses synthetic ledger evidence only and never marks a receipt verified. Conversation services persist merchant-scoped messages and support archive/restore; they do not call AI services.
-- Mutating services flush changes but leave commit/rollback to the caller. No business API, authentication layer, agent execution, external provider or frontend connection was added.
+- Mutating services flush changes but leave commit/rollback to the caller. At the Phase 2.4 boundary, no API or authentication layer existed.
+
+## Phase 2.5 — REST API implementation
+- Added versioned `/api/v1` routes for demo authentication, current actor/merchant, dashboard and financial summaries, paginated transactions/invoices/customers/expenses/settlements, growth metrics, cash-flow forecasts, and transaction CSV export.
+- Added authenticated approval decisions, recovery candidate reads and explicitly unsent reminder drafts, reconciliation summaries/reviews, security summaries/receipt evidence reviews, and conversation create/read/rename/message/archive/restore routes.
+- Added HMAC-signed eight-hour bearer tokens for active `@arthos-demo.invalid` users. Login requires a private `ARTHOS_DEMO_LOGIN_SECRET`, is disabled in production, and is unavailable when no secret is configured. Each protected request rechecks active user/merchant state; tenant scope is derived only from the verified token.
+- The API request dependency commits one transaction on success and rolls back exceptions. Central error mapping provides consistent 404/409/422 responses and preserves authentication challenge headers. CORS allows only configured origins and API-required methods/headers.
+- All service-derived financial values remain centralized in Phase 2.4. No payment posting, merchant-profile mutation, AI response, agent run, provider integration, or frontend connection was added. Reminder drafts remain unsent; approvals do not execute actions; receipt checks always remain unverified.
+- Added isolated migration-backed API tests covering authentication, tenant isolation, pagination, financial projections, forecast persistence, conversation lifecycle, approval decisions, recovery drafts, reconciliation review, security summary, CSV export, and production login restrictions.
 
 ## Validation
-- `backend\.venv\Scripts\python.exe -m pytest -q`: **40 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
+- `backend\.venv\Scripts\python.exe -m pytest -q`: **46 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
 - `python -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run`: passed and rolled back all generated rows before the local database was seeded.
 - `python -m scripts.validate_data --seed 42 --as-of 2026-12-13`: passed in read-only mode; fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
 - A same-seed rerun reported “already seeded; no changes made.” The validator also passed isolated generation checks for seeds `0`, `7`, and `2026`, including a non-default as-of date.
@@ -45,11 +53,11 @@ Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, 2.3, and 2.4 are co
 - Frontend build/lint/Vitest and visual review were not rerun because frontend files are unchanged.
 
 ## Remaining limitations
-- This database is local synthetic demo data, not a production or accounting dataset. Seeded backend records are not exposed through business REST APIs or connected to the frontend.
-- The service layer is not exposed through authenticated business APIs. Services require a caller-supplied merchant scope; API authentication/authorization, HTTP contracts, external action execution and frontend connectivity remain future work.
+- The database and API records are local synthetic demo data, not a production or accounting dataset. The frontend remains disconnected and continues to use its local mock service.
+- Demo login uses a shared secret and is not production identity management. Payment posting, partial payments, promise creation, merchant-profile mutation, agent execution, external actions, and live providers remain unavailable.
 - Production accounting still needs structured multi-currency conversion, a returns/inventory model, and a structured recovery-confidence field instead of the current synthetic promise-note marker. The database and dataset are illustrative, not production accounting data.
 - AI, payment, messaging, bank, OCR, fraud, speech, and receipt-verification integrations are absent. Forecasts, drafts, alerts and actions are labeled synthetic previews only.
 - See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for prototype limitations.
 
 ## Exact next task
-**Phase 2.5 — REST API implementation.** Await developer direction before starting; do not connect external services or modify the approved frontend.
+**Phase 2.6 — Backend verification.** Await developer direction before starting; do not connect external services or modify the approved frontend.

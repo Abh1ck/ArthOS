@@ -5,6 +5,7 @@ from logging.config import fileConfig
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from app import models
 from app.core.config import get_settings
 from app.db.session import normalize_database_url
 
@@ -17,8 +18,7 @@ settings = get_settings()
 database_url = normalize_database_url(settings.database_url)
 config.set_main_option("sqlalchemy.url", str(database_url).replace("%", "%%"))
 
-# Model metadata will be registered when database models are introduced in Phase 2.2.
-target_metadata = None
+target_metadata = models.Base.metadata
 
 
 def run_migrations_offline() -> None:

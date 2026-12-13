@@ -1,37 +1,36 @@
 # Current state
 
 ## Scope and status
-Phase 1.1 frontend refinement is complete and preserved. **Phase 2.1 backend foundation is implemented.** The backend has no financial models, migrations, seed dataset, finance services, or business REST endpoints yet. No external API/AI/provider integration was added.
+Phase 1.1 frontend refinement remains complete and unchanged. **Phase 2.1 backend foundation and Phase 2.2 domain schema/migrations are complete.** The backend has no synthetic seed dataset, financial service layer, merchant-facing APIs, or external provider integrations.
 
 ## Workspace and Git
-- Existing React + TypeScript + Vite app in `frontend/` was retained; no duplicate frontend was initialized.
-- Current supplied checkpoint: `8d14c33`. Phase 1.1 changes are uncommitted; no commit or push was made.
-- Both `design-references/dashboard-reference.webp` and `design-references/chatbot-reference.webp` are zero-byte files, so only the written design specification could be followed.
-- Use the existing Python 3.13.7 environment at `backend\.venv\Scripts\python.exe`; do not create a replacement environment. Dependencies were inspected and `pip check` reported no broken requirements before implementation.
+- The existing React + TypeScript + Vite frontend is preserved; no duplicate frontend was initialized.
+- Current `HEAD` is `b2adf34` (Phase 2.1). Phase 2.2 changes are uncommitted; no commit or push was made.
+- The two supplied WebP reference images remain zero bytes, so prior UI review followed the written design specification.
+- Use only the existing Python 3.13.7 environment at `backend\.venv\Scripts\python.exe`. No dependencies were installed.
 
-## Implemented in Phase 1.1
-- Preserved all 15 routes and split the previous monolithic `pages.tsx` into individual modules in `frontend/src/pages/`.
-- Added global light/dark CSS tokens, system-preference initialization, persistent explicit selection, and Sun/Moon toggles. Charts, surfaces, notices, forms, tables, dialogs and navigation use the shared tokens.
-- Added responsive assistant conversation history with local synthetic conversations, automatic titles, date grouping, search, create, restore, rename, and confirmed delete.
-- Added typed conversation/message/service contracts, a validated browser localStorage adapter, and shared Zustand history state.
-- Improved voice controls and clearly exposed local microphone recording and unavailable speech-to-text/text-to-speech states in English, Hindi and Kannada.
-- Removed only verified-unused starter assets/files and direct dependencies. Added generated-file/secret ignores and VS Code Explorer/search exclusions.
-- Browser verification fixed the rename-form button overlap and mobile delete-dialog stacking issue. Light/dark appearance and 375px dashboard/assistant/voice layouts were checked; no horizontal overflow was observed.
+## Phase 2.2 implementation
+- Added shared SQLAlchemy metadata, UUID/timestamp and tenant conventions in `backend/app/db/base.py`.
+- Added and registered 26 domain models across merchant/business records, invoices and transactions, expenses, reconciliation, recovery, security, forecasting, conversations, approvals and audit history.
+- Added tenant-scoped composite foreign keys, restrictive deletes, database checks, uniqueness/idempotency rules and query indexes.
+- Updated Alembic to load the model registry and created initial migration `437f4a77da22_initial_financial_schema.py`.
+- Enabled SQLite foreign-key enforcement on SQLAlchemy engine connections.
+- Added isolated database tests for migration upgrade/check/downgrade, foreign keys, cross-merchant links, unique keys, invalid money/quantity values, context-safe conversation/reconciliation relationships, tenant-scoped governance actors and UTC timestamp roundtrips.
+- Updated schema, architecture, API, backend usage and project-state documentation. The frontend source was not modified.
 
 ## Validation
-- Phase 1.1: `npm run build`, `npm run lint`, `npx vitest run` (16 tests), and browser checks passed; Vite reports a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip).
-- Phase 2.1: `backend\.venv\Scripts\python.exe -m pytest backend\tests` passes 13 tests; `alembic history` and `alembic current` (with in-memory SQLite), Python compileall, and `pip check` also pass. One upstream Starlette deprecation warning notes its TestClient/httpx integration; no dependencies were installed.
-- `git diff --check` passes. No commit or push was made.
+- `backend\.venv\Scripts\python.exe -m pytest`: **23 passed**. One upstream Starlette warning notes the current TestClient/httpx integration deprecation.
+- Alembic upgrade, `alembic check`, downgrade, `history`, and `heads` passed against isolated disposable/in-memory SQLite databases; the normal development database was not used for destructive checks.
+- `python -m compileall app tests alembic` passed.
+- `pip check` reports no broken requirements and emits the existing `~ip-25.2.dist-info` remnant warning. The environment was left unchanged.
+- Pylance workspace diagnostics returned no findings; `git diff --check` passed.
+- Phase 1.1 build/lint/Vitest and documented browser checks previously passed. They were not rerun because frontend files are unchanged.
 
-## Approved Phase 2 sequence
-1. **Phase 2.1 — Backend foundation:** complete.
-2. **Phase 2.2 — Database models and Alembic migrations:** next; define the domain schema and initial migration.
-3. **Phase 2.3 — Interconnected synthetic financial dataset:** seed linked, deterministic synthetic records after schema is approved.
-4. **Phase 2.4 — Financial service layer:** derive and mutate financial state through tested services.
-5. **Phase 2.5 — REST API implementation:** expose approved services via versioned, validated endpoints.
-6. **Phase 2.6 — Backend verification:** run full backend checks and integration verification.
-
-Stop after each phase and await developer direction before moving to the next. Do not modify the frontend or configure external integrations without a separate explicit request.
+## Known limitations
+- Schema records are empty until Phase 2.3. No financial service logic, authorization, HTTP business operations or production execution exists.
+- Database checks cannot enforce all cross-row accounting invariants. Allocation totals, currency compatibility and transactional business rules must be enforced by Phase 2.4 services.
+- Receipt/agent/approval tables are structures only; no AI, OCR, fraud, payment, messaging, bank or speech service is connected.
+- See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for project-wide prototype limitations.
 
 ## Exact next task
-**Phase 2.2 — Database models and Alembic migrations.**
+**Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation.** Stop at that phase boundary and await developer direction before Phase 2.4.

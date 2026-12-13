@@ -31,16 +31,25 @@
 ## Phase 2.1 — backend foundation
 - Confirmed and reused Python 3.13.7 at `backend/.venv`; inspected the installed FastAPI, SQLAlchemy, Alembic and test dependencies. `pip check` reported no broken requirements, so no packages were installed.
 - Added the FastAPI application factory, validated environment configuration, SQLite engine path resolution, SQLAlchemy session factory/dependency, and orderly engine disposal.
-- Added Alembic configuration and environment template. `target_metadata` is intentionally empty until models are introduced in Phase 2.2; no financial models, revisions, seed data or business endpoints were added.
+- At the end of Phase 2.1, Alembic metadata was empty and no financial models, revisions, seed data or business endpoints existed. Phase 2.2 subsequently registered the models and added the initial migration.
 - Added request IDs, consistent validation/HTTP/unexpected-error response shapes, centralized logging, restricted configurable CORS, and root/liveness/readiness/status endpoints. Readiness checks the configured app database and does not expose connection details.
 - Added backend requirements manifest and `.env.example`; environment files and local SQLite data remain ignored by Git.
 - Added backend tests for endpoints, error formatting and redaction, request IDs, CORS, SQLite engine/query and database URL anchoring.
 - Frontend source was not modified in this phase.
 
-## Phase 2.1 validation
-- `backend\.venv\Scripts\python.exe -m pytest backend\tests`: 13 passed. One upstream Starlette warning reports deprecation of its TestClient/httpx integration.
-- Alembic `history` and `current` (using in-memory SQLite), Python `compileall`, and `pip check` passed; pip reports no broken requirements. No dependency installation was performed.
-- `git diff --check`: passed.
+## Phase 2.2 — database models and Alembic migrations
+- Added shared SQLAlchemy metadata, UUID/timestamp types and tenant-scoped key helpers.
+- Implemented 26 registered business-domain models covering merchants/users/customers/suppliers/products, accounts/invoices/transactions/allocations/expenses/bills, settlements/reconciliation, promises/recovery actions, receipts/security alerts, forecasts, conversations/agent runs/messages, approvals and audit logs.
+- Added composite merchant-scoped foreign keys, restrictive deletion, data/status checks, uniqueness/idempotency rules and query indexes.
+- Generated and reviewed initial Alembic revision `437f4a77da22_initial_financial_schema.py`; Alembic now imports the model registry. Enabled SQLite foreign keys on engine connections.
+- Added temporary-database tests for migration upgrade/check/downgrade, all 26 tables, cross-tenant references, duplicate keys, invalid money/quantity, conversation and reconciliation context, tenant-scoped governance actors, foreign-key enforcement and UTC roundtrips.
+- Updated `docs/DATABASE_SCHEMA.md`, `docs/ARCHITECTURE.md`, `docs/API_CONTRACT.md`, root/backend READMEs and project state documents. The approved frontend remains unchanged.
+
+## Phase 2.2 validation
+- Existing backend plus model tests: **23 passed**. One upstream Starlette TestClient/httpx deprecation warning remains.
+- Migration upgrade, `alembic check`, downgrade, `history` and `heads` passed against isolated disposable/in-memory SQLite databases; the normal development database was not used for destructive checks.
+- `compileall`, `pip check`, Pylance workspace diagnostics and `git diff --check` passed. `pip check` reports no broken requirements but emits an existing `~ip-25.2.dist-info` remnant warning. No packages were installed.
+- Phase 1.1 build/lint/Vitest and documented browser checks previously passed; frontend validation was not rerun because frontend files are unchanged.
 
 ## Next
-Continue the explicitly approved sequence at **Phase 2.2 — Database models and Alembic migrations**. Stop at phase boundaries; do not integrate external services or alter the frontend.
+Continue at **Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation**. Stop at this phase boundary and await developer direction before Phase 2.4.

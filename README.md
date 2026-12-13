@@ -4,10 +4,10 @@ ArthOS is a hackathon prototype for an autonomous financial employee for Indian 
 
 ## Current implementation
 - React, TypeScript and Vite frontend in [`frontend/`](frontend/).
-- Phase 2.1 FastAPI backend foundation in [`backend/`](backend/): environment-backed configuration, SQLite connection/session setup, Alembic scaffolding, system endpoints, CORS and centralized errors/logging.
+- Phase 2.2 backend in [`backend/`](backend/): FastAPI foundation, SQLite sessions, 26 tenant-scoped SQLAlchemy models, and an initial Alembic migration.
 - Fourteen product areas: landing, demo login, onboarding, dashboard, AI assistant, finance manager, payment recovery, payment reconciliation, payment security, growth insights, voice assistant, transactions, reports, approval center, and settings. Login and onboarding are separate routes within the combined setup journey.
 - Central deterministic demo records, calculated finance metrics and shared local interactions.
-- No financial database models, seed dataset, financial service layer, business REST APIs, external AI, payment, messaging, receipt verification, bank, or speech integration is implemented yet.
+- No synthetic backend seed dataset, financial service layer, business REST APIs, external AI, payment, messaging, receipt verification, bank, or speech integration is implemented yet.
 
 See [`CURRENT_STATE.md`](CURRENT_STATE.md), [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md), [`NEXT_STEPS.md`](NEXT_STEPS.md), and [`docs/`](docs/) for scope and architecture.
 
@@ -25,7 +25,7 @@ cd backend
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload
 ```
 
-The backend exposes `GET /`, `/health`, `/ready`, and `/status`; interactive API documentation is available at `/docs`. Copy `.env.example` to `.env` to override local settings. The default SQLite file is created under `backend/data/` on first database access.
+The backend exposes `GET /`, `/health`, `/ready`, and `/status`; interactive API documentation is available at `/docs`. Apply the local schema from `backend/` with `.\.venv\Scripts\python.exe -m alembic upgrade head`. Copy `.env.example` to `.env` to override local settings. The default SQLite file is created under `backend/data/` on first database access.
 
 ## Validate
 ```powershell
@@ -40,6 +40,7 @@ npm test
 cd backend
 .\.venv\Scripts\python.exe -m pytest
 .\.venv\Scripts\python.exe -m alembic history
+.\.venv\Scripts\python.exe -m alembic check
 ```
 
 Use the dashboard's “Synthetic demo data” indicator and the in-product notices when presenting the prototype. Do not enter real credentials or treat any generated result as financial advice or a live action.

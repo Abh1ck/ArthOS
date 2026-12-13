@@ -2,13 +2,24 @@ from __future__ import annotations
 
 from collections.abc import Generator
 from pathlib import Path
+import sqlite3
 
-from sqlalchemy import Engine, create_engine, text
+from sqlalchemy import Engine, create_engine, event, text
 from sqlalchemy.engine import URL, make_url
 from fastapi import Request
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import BACKEND_ROOT
+
+
+@event.listens_for(Engine, "connect")
+def enable_sqlite_foreign_keys(
+    dbapi_connection: object,
+    connection_record: object,
+) -> None:
+    del connection_record
+    if isinstance(dbapi_connection, sqlite3.Connection):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
 
 
 def normalize_database_url(database_url: str) -> URL:

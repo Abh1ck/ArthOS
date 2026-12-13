@@ -1,6 +1,6 @@
 # API contract
 
-The frontend currently uses `mockFinanceService` and centralized in-memory data. Phase 2.1 adds only backend system endpoints; the frontend is not connected to them.
+The frontend currently uses `mockFinanceService` and centralized in-memory data. The backend has system endpoints and a Phase 2.2 database schema, but the frontend is not connected to it and no business APIs are implemented.
 
 ## Implemented system endpoints (Phase 2.1)
 - `GET /`: backend service name and operational foundation message.
@@ -9,6 +9,9 @@ The frontend currently uses `mockFinanceService` and centralized in-memory data.
 - `GET /status`: service environment and integration status. It explicitly reports external integrations as `not_configured`.
 
 Errors use `{"error":{"code":"...","message":"...","request_id":"...","details":[]}}` where applicable. Every response includes an `X-Request-ID` header. Unexpected exception messages are logged server-side and not returned to clients. CORS allows only configured origins; defaults target local Vite development.
+
+## Phase 2.2 boundary
+The database contains 26 domain models and an Alembic initial revision. These are persistence structures only: there is no seed dataset, financial service layer, authentication/authorization layer, or merchant-facing API yet. Do not treat persisted records as available through HTTP until the approved Phase 2.4 and 2.5 work adds services and routes.
 
 ## Future adapter needs
 Use a versioned JSON API (for example `/api/v1`) behind the typed `DemoFinanceService`-style boundary. Proposed resources:
@@ -27,4 +30,4 @@ Use a versioned JSON API (for example `/api/v1`) behind the typed `DemoFinanceSe
 - Use explicit unavailable and error states; do not substitute successful-looking mock responses for failed live requests.
 - Authenticate/authorize every merchant-scoped request and avoid storing provider secrets in the browser.
 
-The remaining business endpoint names and schemas below are proposals only; implement them only in approved Phase 2.5 after database models, synthetic data and service contracts are complete.
+The business endpoint names and schemas below are proposals only; implement them only in approved Phase 2.5 after synthetic data and service contracts are complete.

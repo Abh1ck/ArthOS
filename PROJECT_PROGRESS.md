@@ -51,5 +51,24 @@
 - `compileall`, `pip check`, Pylance workspace diagnostics and `git diff --check` passed. `pip check` reports no broken requirements but emits an existing `~ip-25.2.dist-info` remnant warning. No packages were installed.
 - Phase 1.1 build/lint/Vitest and documented browser checks previously passed; frontend validation was not rerun because frontend files are unchanged.
 
+## Phase 2.3 — interconnected 90-day synthetic dataset
+- Added deterministic seed context, fixed merchant UUIDs, per-row UUID5 identities, pinned Faker `40.69.0` `en_IN` setup, paise rounding helpers, and scenario target definitions under `backend/scripts/seed/`.
+- Generated 90 days of records for Sharma Electronics, Gupta Fashion Store and Namma Cafe. The committed local dataset uses seed `42`, as-of `2026-12-13`, and covers `2026-09-15` through `2026-12-13`.
+- Added `backend/scripts/seed_data.py` with migration-head checks, nonempty/unrecognized database refusal, no-reset behavior, transactional rollback, dry-run, and validated idempotent same-seed reruns.
+- Added `backend/scripts/validate_data.py` as a SQLite read-only validator. It verifies all 26 table counts, tenant references, invoice arithmetic and allocations, reversals, cash balances/running balances, canonical supplier obligations, settlements/reconciliation, receipt/approval safety, all six scenario totals, and emits a privacy-safe count summary and deterministic SHA-256 fingerprint.
+- Added isolated temporary-database tests for dry-run rollback, deterministic fingerprints, commit/idempotent rerun, mismatch refusal, rollback after an injected partial write, tenant ownership, multilingual user prompts, exact scenario totals and a non-default as-of date.
+- Applied the existing migration to the previously absent default SQLite file, dry-ran and verified zero business rows remained, then seeded the local database once. No migration was generated or altered. No external API or frontend changes were made.
+- Added `docs/DATASET.md` and `docs/DEMO_SCENARIOS.md`; updated the schema, architecture, demo guide, backend/root READMEs and state/progress/next/known-issue documentation.
+- Special accounting note: the current schema has no opening-balance column, so synthetic opening-balance and owner-draw ledger entries reconcile to target cash while preserving a nonnegative running balance. Phase 2.4 must exclude these balance-sheet entries from revenue and expenses. Supplier-bill-linked expense rows are informational representations of the same obligations; count each bill only once.
+
+## Phase 2.3 validation
+- Backend suite: **26 passed**; one pre-existing upstream Starlette/httpx TestClient deprecation warning.
+- Seed dry-run and persisted-dataset read-only validation passed. Same-seed rerun was a no-op; alternate seeds/as-of dates also passed isolated validation.
+- Exact dataset totals: 3 merchants, 3,000 invoices, 4,000 transactions, 300 expenses, 50 supplier bills, 30 promises, 30 receipt metadata rows, 25 security alerts, 3,000 reconciliation records and 40 reconciliation exceptions. No agent runs were fabricated.
+- Required cash-flow scenario: ₹50,000 cash + ₹12,000 expected receipts − ₹70,000 obligations = −₹8,000 projected balance; ₹15,000 potential recovery remains separate.
+- Fingerprint: `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
+- `alembic current`, `alembic check`, `alembic history`, `compileall`, `pip check`, Pylance diagnostics and `git diff --check` passed. `pip check` prints the existing `~ip-25.2.dist-info` remnant warning but reports no broken requirements.
+- Frontend tests/build/browser review were not repeated because the frontend remains unchanged.
+
 ## Next
-Continue at **Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation**. Stop at this phase boundary and await developer direction before Phase 2.4.
+Continue at **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**. Stop at this phase boundary and await developer direction before Phase 2.5.

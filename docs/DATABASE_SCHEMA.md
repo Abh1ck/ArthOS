@@ -1,6 +1,6 @@
-# Database schema — Phase 2.2 implemented
+# Database schema — Phase 2.2 schema, Phase 2.3 data
 
-The backend now contains 26 SQLAlchemy domain models and an initial Alembic migration (`437f4a77da22`). This is the implemented local schema, not populated business data: there are no seed records, financial services, business endpoints, provider connections or external verification integrations yet. Apply schema changes with Alembic; `create_all()` is not a deployment mechanism.
+The backend contains 26 SQLAlchemy domain models and an initial Alembic migration (`437f4a77da22`). The default ignored local SQLite database also contains the deterministic Phase 2.3 synthetic dataset: seed `42`, as-of `2026-12-13`. This data is fictional and is not connected to the frontend, a financial service, a business endpoint, a provider connection or an external verification integration. See [DATASET.md](./DATASET.md) for all record counts and [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md) for scenario definitions. Apply schema changes with Alembic; `create_all()` is not a deployment mechanism.
 
 The development database defaults to `backend/data/arthos.db` and is ignored by Git. Tests and migration checks use isolated temporary SQLite files.
 
@@ -122,6 +122,14 @@ All edges between tenant-owned entities are constrained by matching `merchant_id
 - Approval rows store proposed action payloads and decision actors/timestamps; audit logs store actor and entity references. Neither table executes an external action. Preserve audit history and prevent unauthorized mutation in the service layer.
 - Receipt data stores metadata and extracted fields only. No OCR, authenticity, fraud or payment verification service is present. Never represent a stored `verification_status` as a real check without an authorized verification process.
 
+## Phase 2.3 synthetic fixture notes
+
+- The seed-42 development dataset contains 3,000 invoices, 4,000 transactions, 3,000 reconciliation records and the other linked rows listed in [DATASET.md](./DATASET.md). The guarded seed CLI does not reset or mix existing data; a matching validated seed/as-of rerun is a no-op.
+- The schema has no opening-balance column. The fixture uses explicit synthetic opening-balance incoming and owner-draw outgoing transactions to reach each merchant's target cash without a negative running balance. These are balance-sheet entries, not income or operating expense. Phase 2.4 services must exclude them from revenue, profit and expense calculations.
+- Every supplier bill has one linked expense row with category `Procurement`. It represents the same obligation. Count the bill once for cash obligations and avoid adding the linked expense again.
+- Invoice line items hold the authoritative calculated value. Successful incoming allocations determine paid amounts; failed and pending payment attempts have no allocation. Refunded originals remain excluded from paid balances and are paired with equal outgoing reversals and replacement payments.
+- Forecast assumptions, promise statuses, reconciliation exceptions, receipt claims, security alerts and reminder approvals are deliberately synthetic examples. No `AgentRun` rows, assistant messages, actual receipt files, provider observations or external actions exist.
+
 ## Migration and validation
 
 The initial migration is `backend/alembic/versions/437f4a77da22_initial_financial_schema.py`. Use the existing environment:
@@ -134,4 +142,4 @@ cd backend
 .\.venv\Scripts\python.exe -m pytest
 ```
 
-Run destructive downgrade checks only against a disposable test database. Do not apply migration tests or checks to the default local database.
+Run destructive downgrade checks and migration test suites only against disposable databases. `alembic current` and the non-destructive `alembic check` may be used to inspect the local schema without changing seeded rows.

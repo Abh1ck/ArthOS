@@ -1,36 +1,46 @@
 # Current state
 
 ## Scope and status
-Phase 1.1 frontend refinement remains complete and unchanged. **Phase 2.1 backend foundation and Phase 2.2 domain schema/migrations are complete.** The backend has no synthetic seed dataset, financial service layer, merchant-facing APIs, or external provider integrations.
+Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, and 2.3 are complete.** Phase 2.3 generated and validated a deterministic, interconnected synthetic dataset for three fictional merchants. The frontend is not connected to the backend dataset.
 
 ## Workspace and Git
-- The existing React + TypeScript + Vite frontend is preserved; no duplicate frontend was initialized.
-- Current `HEAD` is `b2adf34` (Phase 2.1). Phase 2.2 changes are uncommitted; no commit or push was made.
-- The two supplied WebP reference images remain zero bytes, so prior UI review followed the written design specification.
-- Use only the existing Python 3.13.7 environment at `backend\.venv\Scripts\python.exe`. No dependencies were installed.
+- Current `HEAD` is `e7957a7`; no commit or push was made for Phase 2.3.
+- Phase 2.3 source, tests, and documentation changes are uncommitted. The pre-existing unrelated root item shown by `git status` was left untouched.
+- The default local SQLite database at `backend/data/arthos.db` was confirmed absent before the existing migration was applied. It now contains the Phase 2.3 synthetic dataset and remains Git-ignored.
+- The supplied dashboard and chatbot reference images remain zero bytes; prior design work followed the written specification.
+- Use only Python 3.13.7 at `backend\.venv\Scripts\python.exe`. No package was installed during Phase 2.3.
 
-## Phase 2.2 implementation
-- Added shared SQLAlchemy metadata, UUID/timestamp and tenant conventions in `backend/app/db/base.py`.
-- Added and registered 26 domain models across merchant/business records, invoices and transactions, expenses, reconciliation, recovery, security, forecasting, conversations, approvals and audit history.
-- Added tenant-scoped composite foreign keys, restrictive deletes, database checks, uniqueness/idempotency rules and query indexes.
-- Updated Alembic to load the model registry and created initial migration `437f4a77da22_initial_financial_schema.py`.
-- Enabled SQLite foreign-key enforcement on SQLAlchemy engine connections.
-- Added isolated database tests for migration upgrade/check/downgrade, foreign keys, cross-merchant links, unique keys, invalid money/quantity values, context-safe conversation/reconciliation relationships, tenant-scoped governance actors and UTC timestamp roundtrips.
-- Updated schema, architecture, API, backend usage and project-state documentation. The frontend source was not modified.
+## Phase 2.1 — backend foundation
+- FastAPI application factory, validated settings, SQLite engine/session lifecycle, request IDs, error formatting/logging, CORS and operational endpoints are implemented.
+
+## Phase 2.2 — domain models and migration
+- 26 SQLAlchemy domain models and initial Alembic revision `437f4a77da22` are implemented.
+- Tenant-scoped composite foreign keys, row checks, uniqueness rules and indexes are registered. SQLite foreign-key enforcement is enabled.
+
+## Phase 2.3 — synthetic dataset and demo scenarios
+- Added deterministic seed definitions, generator, safe CLI and read-only validator under `backend/scripts/seed/` and `backend/scripts/`.
+- Seeded the local database with seed `42`, as-of `2026-12-13`, spanning `2026-09-15` through `2026-12-13`. Stable merchant UUIDs and the record fingerprint are documented in [docs/DATASET.md](docs/DATASET.md).
+- The dataset includes 3 merchants, 3,000 invoices, 4,000 transactions, 300 expenses, 50 supplier bills, 30 promises, 30 metadata-only receipts, 25 security alerts, 40 reconciliation exceptions, and all six approved scenarios.
+- The cash-flow fixture is exactly ₹50,000 current cash, ₹12,000 expected receipts, ₹70,000 upcoming obligations and an ₹8,000 projected shortage. ₹15,000 potential recovery is separate and not double-counted.
+- The seed CLI requires the existing Alembic head, refuses unrecognized/nonempty data and mismatched datasets, supports transactional `--dry-run`, and treats a validated same-seed rerun as a no-op. No reset path exists.
+- Receipt data remains unverified metadata only. No `AgentRun` rows, assistant responses, AI calls, provider connections, external actions or receipt files were created.
+- The synthetic opening balance and owner-draw ledger entries reconcile account balances to scenario targets because the existing schema has no opening-balance column. They are balance-sheet entries and must be excluded from income/expense calculations by future Phase 2.4 services.
+- The frontend was not modified.
 
 ## Validation
-- `backend\.venv\Scripts\python.exe -m pytest`: **23 passed**. One upstream Starlette warning notes the current TestClient/httpx integration deprecation.
-- Alembic upgrade, `alembic check`, downgrade, `history`, and `heads` passed against isolated disposable/in-memory SQLite databases; the normal development database was not used for destructive checks.
-- `python -m compileall app tests alembic` passed.
-- `pip check` reports no broken requirements and emits the existing `~ip-25.2.dist-info` remnant warning. The environment was left unchanged.
-- Pylance workspace diagnostics returned no findings; `git diff --check` passed.
-- Phase 1.1 build/lint/Vitest and documented browser checks previously passed. They were not rerun because frontend files are unchanged.
+- `backend\.venv\Scripts\python.exe -m pytest -q`: **26 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
+- `python -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run`: passed and rolled back all generated rows before the local database was seeded.
+- `python -m scripts.validate_data --seed 42 --as-of 2026-12-13`: passed in read-only mode; fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
+- A same-seed rerun reported “already seeded; no changes made.” The validator also passed isolated generation checks for seeds `0`, `7`, and `2026`, including a non-default as-of date.
+- Alembic upgrade/current/check/history, `compileall`, and `git diff --check` passed.
+- `pip check` reports no broken requirements. The existing environment prints a `~ip-25.2.dist-info` remnant warning; no package cleanup or installation was performed.
+- Frontend build/lint/Vitest and visual review were not rerun because frontend files are unchanged.
 
-## Known limitations
-- Schema records are empty until Phase 2.3. No financial service logic, authorization, HTTP business operations or production execution exists.
-- Database checks cannot enforce all cross-row accounting invariants. Allocation totals, currency compatibility and transactional business rules must be enforced by Phase 2.4 services.
-- Receipt/agent/approval tables are structures only; no AI, OCR, fraud, payment, messaging, bank or speech service is connected.
-- See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for project-wide prototype limitations.
+## Remaining limitations
+- This database is local synthetic demo data, not a production or accounting dataset. Seeded backend records are not exposed through business REST APIs or connected to the frontend.
+- Financial calculations, API authorization, business workflows, and transaction-safe service behavior remain for Phase 2.4 and later. Database constraints alone do not enforce every cross-row accounting invariant.
+- AI, payment, messaging, bank, OCR, fraud, speech, and receipt-verification integrations are absent. Forecasts, drafts, alerts and actions are labeled synthetic previews only.
+- See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for prototype limitations.
 
 ## Exact next task
-**Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation.** Stop at that phase boundary and await developer direction before Phase 2.4.
+**Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine.** Stop at this phase boundary and await developer direction.

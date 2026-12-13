@@ -1,6 +1,6 @@
 # ArthOS backend
 
-Phase 2.2 includes the FastAPI system foundation, a tenant-scoped SQLAlchemy schema and the initial Alembic migration. This backend is not yet connected to the frontend. It has no seeded merchant data, financial services, business endpoints, authentication/authorization layer, or external provider integrations.
+Phase 2.3 includes the FastAPI system foundation, a tenant-scoped SQLAlchemy schema, the initial Alembic migration, and a deterministic synthetic demo dataset. The backend is not connected to the frontend and still has no financial service layer, business endpoints, authentication/authorization layer, or external provider integrations.
 
 ## Environment
 
@@ -25,15 +25,39 @@ The schema has 26 registered models and is described in [`../docs/DATABASE_SCHEM
 
 Use a disposable database for downgrades and migration tests. Do not run destructive migration checks against the default local database. SQLite foreign-key enforcement is enabled for application and migration connections.
 
+## Synthetic demo dataset
+
+The default local database is seeded with three fictional merchants, 3,000 invoices, 4,000 transactions, 300 expenses, and six documented scenarios. It uses seed `42`, as-of `2026-12-13`; details and counts are in [`../docs/DATASET.md`](../docs/DATASET.md) and [`../docs/DEMO_SCENARIOS.md`](../docs/DEMO_SCENARIOS.md).
+
+Use the existing environment from `backend/`:
+
+```powershell
+.\.venv\Scripts\python.exe -m scripts.seed_data --help
+.\.venv\Scripts\python.exe -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run
+.\.venv\Scripts\python.exe -m scripts.validate_data --seed 42 --as-of 2026-12-13
+```
+
+For a new empty database, apply the existing migration first, dry-run, then seed:
+
+```powershell
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run
+.\.venv\Scripts\python.exe -m scripts.seed_data --seed 42 --as-of 2026-12-13
+```
+
+The seed command never resets or overwrites nonempty data. A validated matching seed/as-of rerun is a no-op; a different or unrecognized dataset is refused. There is no reset command. `validate_data` is read-only and reports errors with a nonzero exit code. This fixture is not connected to the frontend or to live services.
+
 ## Tests
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest
-.\.venv\Scripts\python.exe -m compileall app tests alembic
+.\.venv\Scripts\python.exe -m compileall app tests alembic scripts
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m alembic check
 ```
 
 Migration tests use temporary SQLite databases. Preserve the existing `.venv`; install or change dependencies only when explicitly required and after checking the environment.
 
 ## Phase boundary
 
-The next approved task is **Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation**. Do not implement financial services (Phase 2.4), business REST APIs (Phase 2.5), or external integrations as part of this phase.
+The next approved task is **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**. Phase 2.3 is complete. Do not implement business REST APIs (Phase 2.5) or external integrations before the applicable phase is approved.

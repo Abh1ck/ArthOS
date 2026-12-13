@@ -55,17 +55,27 @@ Local config template is `backend/.env.example`; the default SQLite file is `bac
 - SQLite connections enable foreign-key enforcement. Migration and model tests use temporary databases rather than the normal development database.
 - [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md) is the authoritative column, relationship and integrity reference.
 
-No seed data, financial service layer, business REST endpoint, authentication/authorization layer, uploaded receipt storage, or external provider is included in Phase 2.2. The schema alone does not enforce cross-row accounting totals; those checks belong in the Phase 2.4 transactional service layer.
+### Phase 2.3 synthetic dataset and scenarios
+
+- `scripts/seed/definitions.py`, `scenarios.py`, and `generator.py` build deterministic, tenant-linked records using Python `random`, Faker, stable merchant UUIDs, UUID5 fixture IDs, integer paise and the business timezone.
+- `scripts/seed_data.py` is the guarded write CLI. It requires the existing Alembic head, refuses nonempty/unrecognized databases, rolls back dry runs, and permits only a validated same-seed/as-of rerun as a no-op. It has no reset mode.
+- `scripts/seed/validator.py` checks all schema table counts, tenant ownership, invoice calculations and allocations, reversals, running and closing balances, canonical supplier obligations, settlements/reconciliation, approval and receipt safety, and the six scenario targets.
+- `scripts/validate_data.py` opens the configured SQLite file read-only and prints privacy-safe counts, scenario totals, merchant IDs, date range and a deterministic fingerprint.
+- The default local SQLite database is seeded with seed `42`, as-of `2026-12-13`. The dataset is documented in [DATASET.md](./DATASET.md), with scenario details in [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md).
+- No business API, financial service, AI execution, receipt file storage, authorization layer or external provider is included. The backend data is not connected to the frontend.
+- Because the schema has no opening-balance column, explicitly labeled synthetic opening-balance and owner-draw transactions establish target cash with a nonnegative running balance. Phase 2.4 must treat these as balance-sheet movements and exclude them from revenue/expense calculations. A supplier-bill-linked expense is a representation of that bill, not another obligation.
+
+The schema and dataset validator do not replace transaction-safe financial services. Allocation lifecycle, cross-row accounting calculations and tenant authorization belong to the next approved phases.
 
 ## Approved Phase 2 evolution
 1. Phase 2.1 — Backend foundation (complete).
 2. Phase 2.2 — Database models and Alembic migrations (complete).
-3. Phase 2.3 — Interconnected synthetic financial dataset.
-4. Phase 2.4 — Financial service layer.
+3. Phase 2.3 — Interconnected synthetic financial dataset (complete).
+4. Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine (next).
 5. Phase 2.5 — REST API implementation.
 6. Phase 2.6 — Backend verification.
 
 Stop after each phase and await direction. No external providers, AI, messaging, payments, bank, OCR, or speech integration is authorized by this sequence.
 
 ## Verification
-Phase 1.1 build/lint/Vitest (16 tests) and documented browser checks passed; Vite retains a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip). Phase 2.1 backend pytest passed 13 tests in the existing venv. Phase 2.2 tests cover migration upgrade/check/downgrade, SQLite foreign keys, tenant-safe relationships, unique/idempotency constraints, invalid financial values and UTC timestamp roundtrips. The Starlette TestClient/httpx deprecation warning is upstream; no packages were installed.
+Phase 1.1 build/lint/Vitest (16 tests) and documented browser checks passed; Vite retains a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip). Backend pytest now passes 26 tests in the existing venv, including migration/schema tests and isolated seed/validator tests. The seeded local database passes the read-only validator, Alembic check/history, compileall and `git diff --check`. The Starlette TestClient/httpx deprecation and the `~ip-25.2.dist-info` pip warning are existing environment warnings; no packages were installed.

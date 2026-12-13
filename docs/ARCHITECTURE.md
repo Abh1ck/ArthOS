@@ -62,20 +62,35 @@ Local config template is `backend/.env.example`; the default SQLite file is `bac
 - `scripts/seed/validator.py` checks all schema table counts, tenant ownership, invoice calculations and allocations, reversals, running and closing balances, canonical supplier obligations, settlements/reconciliation, approval and receipt safety, and the six scenario targets.
 - `scripts/validate_data.py` opens the configured SQLite file read-only and prints privacy-safe counts, scenario totals, merchant IDs, date range and a deterministic fingerprint.
 - The default local SQLite database is seeded with seed `42`, as-of `2026-12-13`. The dataset is documented in [DATASET.md](./DATASET.md), with scenario details in [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md).
-- No business API, financial service, AI execution, receipt file storage, authorization layer or external provider is included. The backend data is not connected to the frontend.
-- Because the schema has no opening-balance column, explicitly labeled synthetic opening-balance and owner-draw transactions establish target cash with a nonnegative running balance. Phase 2.4 must treat these as balance-sheet movements and exclude them from revenue/expense calculations. A supplier-bill-linked expense is a representation of that bill, not another obligation.
+- Phase 2.4 now supplies a domain service layer over this data; there is still no business API, AI execution, receipt file storage, authentication/authorization layer or external provider connection. The backend data is not connected to the frontend.
+- Because the schema has no opening-balance column, explicitly labeled synthetic opening-balance and owner-draw transactions establish target cash with a nonnegative running balance. These balance-sheet movements affect cash but are not income or operating expenses. A supplier-bill-linked expense represents the same bill and is not another cash obligation.
 
-The schema and dataset validator do not replace transaction-safe financial services. Allocation lifecycle, cross-row accounting calculations and tenant authorization belong to the next approved phases.
+## Phase 2.4 financial service layer
+
+- `app/services/calculations.py` is the shared source for half-up integer-paise rounding, invoice line arithmetic, invoice-balance validation and cash projection. Seed generation and validation use the same invoice-line calculation.
+- `app/services/finance.py` derives invoice totals from line items, collects paid amounts only from successful incoming allocations, and calculates net sales after discounts with tax reported separately. COGS uses the invoice-item unit-cost snapshot; uncaptured costs are reported instead of silently treated as zero. Revenue and operating expenses use invoice/expense records rather than cash movements, so opening balances and owner draws do not enter P&L.
+- Cash is calculated from successful/refunded transactions. Pending and failed transactions are excluded. A refunded original allocation is excluded from paid invoice balances; its successful outgoing reversal affects cash and a successful replacement allocation counts once. Settlements are not counted as new income.
+- Cash-flow obligations use supplier bills as the canonical bill record and include standalone expenses separately; bill-linked expense rows are skipped to avoid duplication. Expected receipts are future promised amounts capped by each invoice's remaining balance. Potential-recovery promises are reported separately using the current synthetic notes marker, not included in forecast receipts.
+- `app/services/recovery.py` ranks overdue balances deterministically and creates draft-only reminder previews. External channels require recorded customer consent; the service never sends messages.
+- `app/services/reconciliation.py` reports transaction/settlement evidence and allows an active owner/admin to manually match an exact-amount settlement item or ignore a record. Reviews use conditional transitions and append audit entries.
+- `app/services/security.py` compares receipt metadata with tenant-scoped ledger evidence. This is a synthetic ledger comparison only; it never mutates receipt verification status or claims external verification.
+- `app/services/growth.py` provides date-based net sales, standalone expense categories, and product revenue/cost metrics. It does not generate unsupported recommendations.
+- `app/services/conversations.py` persists tenant-scoped messages and manages conversation title, language, archive and restore state. It does not call an AI or speech service.
+- `app/services/approvals.py` validates requester/approver scope, prevents self-approval, handles idempotency and expiry, conditionally changes pending decisions and writes audit records. Approval does not execute its action.
+- `app/services/dashboard.py` combines finance, growth, recovery, reconciliation, security and pending-approval summaries.
+- Every database-facing service accepts an explicit merchant scope and filters its reads/writes; pure calculations are tenant-independent. Mutating calls flush within the caller's SQLAlchemy session and do not commit; HTTP request handlers must provide the transaction boundary and rollback on failure. These services are not yet exposed by business endpoints or protected by authentication middleware.
+
+Financial calculations currently require INR because persisted amounts are expressed in paise. The current schema also has no explicit inventory/returns accounting, structured recovery-confidence field or bank-cleared cash model. Production support for these areas needs domain/schema decisions before implementation.
 
 ## Approved Phase 2 evolution
 1. Phase 2.1 — Backend foundation (complete).
 2. Phase 2.2 — Database models and Alembic migrations (complete).
 3. Phase 2.3 — Interconnected synthetic financial dataset (complete).
-4. Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine (next).
-5. Phase 2.5 — REST API implementation.
+4. Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine (complete).
+5. Phase 2.5 — REST API implementation (next; await developer direction).
 6. Phase 2.6 — Backend verification.
 
 Stop after each phase and await direction. No external providers, AI, messaging, payments, bank, OCR, or speech integration is authorized by this sequence.
 
 ## Verification
-Phase 1.1 build/lint/Vitest (16 tests) and documented browser checks passed; Vite retains a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip). Backend pytest now passes 26 tests in the existing venv, including migration/schema tests and isolated seed/validator tests. The seeded local database passes the read-only validator, Alembic check/history, compileall and `git diff --check`. The Starlette TestClient/httpx deprecation and the `~ip-25.2.dist-info` pip warning are existing environment warnings; no packages were installed.
+Phase 1.1 build/lint/Vitest (16 tests) and documented browser checks passed; Vite retains a non-blocking 897.26 kB minified chunk warning (258.22 kB gzip). Backend pytest passes 40 tests in the existing venv, including focused service, migration/schema and seed/validator tests. Pylance workspace diagnostics, compileall, Alembic history, read-only seed validation and `git diff --check` passed. The Starlette TestClient/httpx deprecation and the `~ip-25.2.dist-info` pip warning are existing environment warnings; no packages were installed.

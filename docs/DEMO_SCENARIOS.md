@@ -49,7 +49,7 @@ Product and operating-expense records provide evidence-shaped inputs for future 
 - sales weights increase across the 90-day window and favor weekends; and
 - standalone operating expense amounts trend upward toward the as-of date.
 
-These patterns are synthetic data-generation choices, not recommendations or conclusions about a real merchant. No growth agent or forecasting service was executed.
+These patterns are synthetic data-generation choices, not recommendations or conclusions about a real merchant. No AI agent generated recommendations; Phase 2.4 growth and forecast calculations are deterministic reads over these fixtures only.
 
 ## 6. Multilingual user prompts
 
@@ -62,4 +62,4 @@ Three conversations contain user-authored synthetic prompts in English, Hindi an
 - Supplier-bill-linked expenses are not double-counted as separate obligations.
 - Receipt data stays unverified and metadata-only.
 - No `AgentRun` rows or external-service calls are present.
-- Phase 2.3 stops at data generation and validation; the next authorized phase is **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**.
+- Phase 2.3 stopped at data generation and validation. Phase 2.4 now supplies deterministic, tenant-scoped service calculations over these fixtures; the next approved phase is **Phase 2.5 — REST API implementation**.

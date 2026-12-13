@@ -36,6 +36,7 @@ from app.models import (
     Transaction,
     User,
 )
+from app.services.calculations import calculate_line_amounts, round_paise
 from scripts.seed.definitions import (
     DATASET_VERSION,
     INR_CURRENCY,
@@ -43,9 +44,7 @@ from scripts.seed.definitions import (
     PAISE_PER_RUPEE,
     MerchantProfile,
     SeedContext,
-    calculate_line_amounts,
     local_datetime,
-    round_paise,
 )
 from scripts.seed.scenarios import (
     BUSINESS_GROWTH_SCENARIO_ID,

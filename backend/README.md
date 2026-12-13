@@ -1,6 +1,6 @@
 # ArthOS backend
 
-Phase 2.3 includes the FastAPI system foundation, a tenant-scoped SQLAlchemy schema, the initial Alembic migration, and a deterministic synthetic demo dataset. The backend is not connected to the frontend and still has no financial service layer, business endpoints, authentication/authorization layer, or external provider integrations.
+Phase 2.4 includes the FastAPI system foundation, a tenant-scoped SQLAlchemy schema and financial/domain service layer, the initial Alembic migration, and a deterministic synthetic demo dataset. The backend is not connected to the frontend and still has no business endpoints, authentication/authorization layer, agent execution, or external provider integrations.
 
 ## Environment
 
@@ -60,4 +60,4 @@ Migration tests use temporary SQLite databases. Preserve the existing `.venv`; i
 
 ## Phase boundary
 
-The next approved task is **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**. Phase 2.3 is complete. Do not implement business REST APIs (Phase 2.5) or external integrations before the applicable phase is approved.
+The next approved task is **Phase 2.5 — REST API implementation**. Phase 2.4 is complete. Do not start business REST APIs before developer direction or configure external integrations without separate approval.

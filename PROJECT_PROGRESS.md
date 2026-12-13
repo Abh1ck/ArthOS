@@ -59,7 +59,7 @@
 - Added isolated temporary-database tests for dry-run rollback, deterministic fingerprints, commit/idempotent rerun, mismatch refusal, rollback after an injected partial write, tenant ownership, multilingual user prompts, exact scenario totals and a non-default as-of date.
 - Applied the existing migration to the previously absent default SQLite file, dry-ran and verified zero business rows remained, then seeded the local database once. No migration was generated or altered. No external API or frontend changes were made.
 - Added `docs/DATASET.md` and `docs/DEMO_SCENARIOS.md`; updated the schema, architecture, demo guide, backend/root READMEs and state/progress/next/known-issue documentation.
-- Special accounting note: the current schema has no opening-balance column, so synthetic opening-balance and owner-draw ledger entries reconcile to target cash while preserving a nonnegative running balance. Phase 2.4 must exclude these balance-sheet entries from revenue and expenses. Supplier-bill-linked expense rows are informational representations of the same obligations; count each bill only once.
+- Special accounting note: the current schema has no opening-balance column, so synthetic opening-balance and owner-draw ledger entries reconcile to target cash while preserving a nonnegative running balance. The Phase 2.4 service layer derives revenue and operating expenses from invoices and standalone expenses, and counts supplier bills once rather than double-counting linked expense rows.
 
 ## Phase 2.3 validation
 - Backend suite: **26 passed**; one pre-existing upstream Starlette/httpx TestClient deprecation warning.
@@ -70,5 +70,20 @@
 - `alembic current`, `alembic check`, `alembic history`, `compileall`, `pip check`, Pylance diagnostics and `git diff --check` passed. `pip check` prints the existing `~ip-25.2.dist-info` remnant warning but reports no broken requirements.
 - Frontend tests/build/browser review were not repeated because the frontend remains unchanged.
 
+## Phase 2.4 — financial service layer and deterministic calculation engine
+- Added `backend/app/services/` modules for reusable calculations, finance/forecasting, recovery drafts, settlement reconciliation, receipt evidence, growth analytics, conversation persistence, approval governance and dashboard aggregation.
+- Promoted deterministic invoice-line calculation to `app.services.calculations` and reused it from both seed generation and validation. Integer-paise rounding is half-up; invoice discount reduces net sales, tax is reported separately, and COGS uses the stored item cost.
+- Finance services derive invoice balances from successful incoming allocations, cash from final ledger statuses, and due obligations from canonical supplier bills plus unlinked expenses. They exclude pending/failed payments, ignore refunded original allocations, and avoid counting potential recovery as expected receipts.
+- Tenant IDs scope every service read/write. Reconciliation and approval mutations require an active merchant user with the appropriate role, write audit entries, use conditional status transitions, and never execute external actions. Reminder creation stores an explicitly unsent draft; receipt comparisons never mark a receipt verified. Conversation services store messages and support archive/restore without calling an AI provider.
+- Mutating services flush but do not commit; the API/caller remains responsible for the enclosing transaction and rollback. No business endpoints, authentication middleware, agent runs, external integrations or frontend changes were added.
+- Verified Sharma Electronics scenario from service calculations: current cash **5,000,000 paise**, expected receipts **1,200,000 paise**, upcoming obligations **7,000,000 paise**, projected closing cash **−800,000 paise**, shortage **800,000 paise**, and separate potential recovery **1,500,000 paise**.
+
+## Phase 2.4 validation
+- Full backend suite: **40 passed**, with one existing Starlette/httpx TestClient deprecation warning.
+- Focused service suite: **14 passed**. Coverage includes integer rounding/tax/discount, draft-invoice exclusion, tenant isolation, cash and P&L exclusions, pending/failed/refunded payments, the exact forecast scenario, canonical bill obligations, recovery draft consent, reconciliation evidence/review, receipt non-verification, growth summaries, conversation lifecycle, approval authorization/idempotency/expiry, audit records and dashboard aggregation.
+- Pylance workspace diagnostics returned no issues; `compileall`, Alembic history, read-only seed validation and `git diff --check` passed.
+- Default local seed remains unchanged; read-only validation retained fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`. No dependency was installed and the Python 3.13.7 venv was reused.
+- The frontend was not modified or retested. Business APIs, auth, external services and accounting structures for inventory, sales returns and FX remain out of scope.
+
 ## Next
-Continue at **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**. Stop at this phase boundary and await developer direction before Phase 2.5.
+Continue at **Phase 2.5 — REST API implementation** only after developer direction. Keep the approved frontend unchanged and stop at the phase boundary.

@@ -3,7 +3,7 @@
 ## Project scope
 - Build the frontend prototype in `frontend/`; do not initialize another frontend.
 - Phase 1 frontend is complete. Backend work is authorized only in the explicitly approved Phase 2 sequence documented in `NEXT_STEPS.md`; do not skip phases.
-- Current backend state is Phase 2.3: domain models, the initial Alembic migration, and a deterministic synthetic dataset are implemented; the default ignored local database is seeded. The next approved task is **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine**. Do not implement finance services before Phase 2.4 or business REST APIs before Phase 2.5; stop at each phase boundary for developer direction.
+- Current backend state is Phase 2.4: domain models, the initial Alembic migration, deterministic synthetic data, and tenant-scoped financial/domain services are implemented. The next approved task is **Phase 2.5 — REST API implementation**. Do not start Phase 2.5 before developer direction; stop at each phase boundary.
 - Do not integrate external AI, payment, messaging, bank, OCR, or speech services without explicit approval.
 - Keep synthetic data and every simulated action clearly labelled. Never describe a preview as a live integration or real verification.
 - Before a major task, read `CURRENT_STATE.md`, `PROJECT_PROGRESS.md`, and this file. Inspect existing code and Git status before editing.

@@ -1,11 +1,11 @@
 # Current state
 
 ## Scope and status
-Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, and 2.3 are complete.** Phase 2.3 generated and validated a deterministic, interconnected synthetic dataset for three fictional merchants. The frontend is not connected to the backend dataset.
+Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, 2.3, and 2.4 are complete.** Phase 2.4 added deterministic, tenant-scoped service calculations over the existing schema and synthetic dataset. The frontend is not connected to the backend dataset.
 
 ## Workspace and Git
-- Current `HEAD` is `e7957a7`; no commit or push was made for Phase 2.3.
-- Phase 2.3 source, tests, and documentation changes are uncommitted. The pre-existing unrelated root item shown by `git status` was left untouched.
+- Current `HEAD` is `6bd0fc9`; no commit or push was made for Phase 2.4.
+- Phase 2.4 source, tests, and documentation changes are uncommitted. The pre-existing unrelated root item shown by `git status` was left untouched.
 - The default local SQLite database at `backend/data/arthos.db` was confirmed absent before the existing migration was applied. It now contains the Phase 2.3 synthetic dataset and remains Git-ignored.
 - The supplied dashboard and chatbot reference images remain zero bytes; prior design work followed the written specification.
 - Use only Python 3.13.7 at `backend\.venv\Scripts\python.exe`. No package was installed during Phase 2.3.
@@ -24,23 +24,32 @@ Phase 1.1 remains complete and unchanged. **Phases 2.1, 2.2, and 2.3 are complet
 - The cash-flow fixture is exactly ₹50,000 current cash, ₹12,000 expected receipts, ₹70,000 upcoming obligations and an ₹8,000 projected shortage. ₹15,000 potential recovery is separate and not double-counted.
 - The seed CLI requires the existing Alembic head, refuses unrecognized/nonempty data and mismatched datasets, supports transactional `--dry-run`, and treats a validated same-seed rerun as a no-op. No reset path exists.
 - Receipt data remains unverified metadata only. No `AgentRun` rows, assistant responses, AI calls, provider connections, external actions or receipt files were created.
-- The synthetic opening balance and owner-draw ledger entries reconcile account balances to scenario targets because the existing schema has no opening-balance column. They are balance-sheet entries and must be excluded from income/expense calculations by future Phase 2.4 services.
+- The synthetic opening balance and owner-draw ledger entries reconcile account balances to scenario targets because the existing schema has no opening-balance column. Phase 2.4 derives P&L from invoice and standalone expense records rather than cash movements, so these balance-sheet entries are not revenue or operating expenses.
 - The frontend was not modified.
 
+## Phase 2.4 — financial service layer
+- Added `backend/app/services/` with shared integer-paise calculations and tenant-scoped finance, recovery, reconciliation, security-evidence, growth, conversation, approval and dashboard services.
+- Extracted the invoice-line/tax rounding helper from seed utilities into the shared service calculation module. Seed generation and validation now use the same half-up, integer-paise formula; the persisted dataset fingerprint remains unchanged.
+- Invoice totals and balances derive from item lines and successful incoming allocations. Pending/failed transactions and refunded originals do not count as paid; successful reversals affect cash, not invoice revenue. Tax is reported separately from net sales, discounts reduce revenue, and item cost snapshots determine COGS.
+- Cash flow counts successful/refunded ledger transactions, excludes pending/failed activity, counts supplier bills once (not their linked expense rows), caps expected promise receipts against open invoice balances, and reports tagged potential recovery separately. The Sharma Electronics service result matches ₹50,000 cash, ₹12,000 expected receipts, ₹70,000 upcoming obligations, −₹8,000 projected closing cash, and ₹15,000 separate potential recovery.
+- Recovery actions are draft-only and require consent before an external-channel draft. Reconciliation review and approval decisions are explicit human actions with audit entries; approval never executes the proposed action. Receipt comparison uses synthetic ledger evidence only and never marks a receipt verified. Conversation services persist merchant-scoped messages and support archive/restore; they do not call AI services.
+- Mutating services flush changes but leave commit/rollback to the caller. No business API, authentication layer, agent execution, external provider or frontend connection was added.
+
 ## Validation
-- `backend\.venv\Scripts\python.exe -m pytest -q`: **26 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
+- `backend\.venv\Scripts\python.exe -m pytest -q`: **40 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
 - `python -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run`: passed and rolled back all generated rows before the local database was seeded.
 - `python -m scripts.validate_data --seed 42 --as-of 2026-12-13`: passed in read-only mode; fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
 - A same-seed rerun reported “already seeded; no changes made.” The validator also passed isolated generation checks for seeds `0`, `7`, and `2026`, including a non-default as-of date.
-- Alembic upgrade/current/check/history, `compileall`, and `git diff --check` passed.
+- Alembic history, `compileall`, Pylance workspace diagnostics, and `git diff --check` passed.
 - `pip check` reports no broken requirements. The existing environment prints a `~ip-25.2.dist-info` remnant warning; no package cleanup or installation was performed.
 - Frontend build/lint/Vitest and visual review were not rerun because frontend files are unchanged.
 
 ## Remaining limitations
 - This database is local synthetic demo data, not a production or accounting dataset. Seeded backend records are not exposed through business REST APIs or connected to the frontend.
-- Financial calculations, API authorization, business workflows, and transaction-safe service behavior remain for Phase 2.4 and later. Database constraints alone do not enforce every cross-row accounting invariant.
+- The service layer is not exposed through authenticated business APIs. Services require a caller-supplied merchant scope; API authentication/authorization, HTTP contracts, external action execution and frontend connectivity remain future work.
+- Production accounting still needs structured multi-currency conversion, a returns/inventory model, and a structured recovery-confidence field instead of the current synthetic promise-note marker. The database and dataset are illustrative, not production accounting data.
 - AI, payment, messaging, bank, OCR, fraud, speech, and receipt-verification integrations are absent. Forecasts, drafts, alerts and actions are labeled synthetic previews only.
 - See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for prototype limitations.
 
 ## Exact next task
-**Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine.** Stop at this phase boundary and await developer direction.
+**Phase 2.5 — REST API implementation.** Await developer direction before starting; do not connect external services or modify the approved frontend.

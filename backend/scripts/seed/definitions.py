@@ -3,7 +3,6 @@ from __future__ import annotations
 import random
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
-from decimal import Decimal, ROUND_HALF_UP
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
@@ -156,22 +155,6 @@ class SeedContext:
 
 def local_datetime(day: date, hour: int = 12, minute: int = 0) -> datetime:
     return datetime.combine(day, time(hour, minute), BUSINESS_TIMEZONE).astimezone(UTC)
-
-
-def round_paise(value: Decimal) -> int:
-    return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-
-
-def calculate_line_amounts(
-    quantity: Decimal,
-    unit_price_paise: int,
-    tax_rate_basis_points: int,
-    discount_paise: int,
-) -> tuple[int, int, int]:
-    subtotal = round_paise(quantity * Decimal(unit_price_paise))
-    net_sales = subtotal - discount_paise
-    tax = round_paise(Decimal(net_sales) * Decimal(tax_rate_basis_points) / Decimal(10_000))
-    return net_sales, tax, net_sales + tax
 
 
 def seed_marker(seed: int, as_of: date) -> str:

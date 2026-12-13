@@ -4,10 +4,10 @@ ArthOS is a hackathon prototype for an autonomous financial employee for Indian 
 
 ## Current implementation
 - React, TypeScript and Vite frontend in [`frontend/`](frontend/).
-- Phase 2.3 backend in [`backend/`](backend/): FastAPI foundation, SQLite sessions, 26 tenant-scoped SQLAlchemy models, an initial Alembic migration, and a deterministic synthetic financial dataset for three fictional merchants.
+- Phase 2.4 backend in [`backend/`](backend/): FastAPI foundation, SQLite sessions, 26 tenant-scoped SQLAlchemy models, an initial Alembic migration, deterministic synthetic data, and tenant-scoped financial/domain services.
 - Fourteen product areas: landing, demo login, onboarding, dashboard, AI assistant, finance manager, payment recovery, payment reconciliation, payment security, growth insights, voice assistant, transactions, reports, approval center, and settings. Login and onboarding are separate routes within the combined setup journey.
 - Central deterministic demo records, calculated finance metrics and shared local interactions.
-- Backend data is not connected to the frontend. The financial service layer, business REST APIs, external AI, payment, messaging, receipt verification, bank, and speech integrations are not implemented.
+- Backend data and services are not connected to the frontend. Business REST APIs, authentication/authorization, agent execution, external AI, payment, messaging, receipt verification, bank, and speech integrations are not implemented.
 
 See [`CURRENT_STATE.md`](CURRENT_STATE.md), [`PROJECT_PROGRESS.md`](PROJECT_PROGRESS.md), [`NEXT_STEPS.md`](NEXT_STEPS.md), and [`docs/`](docs/) for scope and architecture.
 

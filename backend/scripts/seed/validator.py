@@ -41,12 +41,11 @@ from app.models import (
     Transaction,
     User,
 )
+from app.services.calculations import calculate_line_amounts, round_paise
 from scripts.seed.definitions import (
     BUSINESS_TIMEZONE,
     DATASET_VERSION,
     MERCHANT_PROFILES,
-    calculate_line_amounts,
-    round_paise,
 )
 from scripts.seed.scenarios import (
     BUSINESS_GROWTH_SCENARIO_ID,

@@ -16,7 +16,7 @@
 7. **Security/Voice** — show explicit not-verified/unavailable states; do not imply OCR or speech is working.
 
 ## Backend fixture scenarios
-The Phase 2.3 backend records also cover five ₹3,000 potential recovery candidates, five pending reminder approvals, 40 synthetic reconciliation exceptions (including a ₹2,500 discrepancy), a metadata-only unverified ₹4,999 claim, declining product-category and rising expense trends, and English/Hindi/Kannada user prompts. These records are for future service/API development only; the frontend demo does not read them. See [DEMO_SCENARIOS.md](DEMO_SCENARIOS.md).
+The Phase 2.3 backend records also cover five ₹3,000 potential recovery candidates, five pending reminder approvals, 40 synthetic reconciliation exceptions (including a ₹2,500 discrepancy), a metadata-only unverified ₹4,999 claim, declining product-category and rising expense trends, and English/Hindi/Kannada user prompts. The Phase 2.4 services can calculate against these records, but no business API or frontend connection exposes them. See [DEMO_SCENARIOS.md](DEMO_SCENARIOS.md).
 
 ## Data guarantees
 Synthetic deterministic records only. The backend fixture uses seed `42` and as-of date `2026-12-13`; its validator is read-only. A simulated frontend partial payment updates the frontend invoice, customer balance and local ledger only. Reload resets local frontend state other than selected demo language. No payment, bank, messaging, AI, OCR, voice or receipt-verification provider is connected.

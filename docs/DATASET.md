@@ -62,8 +62,8 @@ Invoice statuses are 2,875 paid, 25 partially paid, 58 overdue, 17 unpaid and 25
 - Invoice paid balances use allocations from `successful` incoming transactions only. Pending/failed attempts do not reduce balances. Cancelled invoices have no allocations.
 - One hundred paid invoices use two successful installment transactions. Fifty additional cases record a refunded original incoming transaction, an equal successful outgoing reversal and a separate successful replacement payment.
 - Each supplier bill has one linked expense row. Count the bill once for cash obligations; its `Procurement` expense row is a representation, not an additional bill. Standalone operating expenses are separate.
-- The schema has no opening-balance column. Each merchant therefore has one explicitly labeled synthetic opening-balance incoming transaction and one owner-draw outgoing balance-sheet adjustment, yielding the specified ending cash with a nonnegative running balance. Phase 2.4 services must exclude both labels from revenue and operating expenses.
-- Forecast assumptions keep potential recovery separate from expected receipts. The forecast is a stored scenario fixture, not a financial service or agent-generated prediction.
+- The schema has no opening-balance column. Each merchant therefore has one explicitly labeled synthetic opening-balance incoming transaction and one owner-draw outgoing balance-sheet adjustment, yielding the specified ending cash with a nonnegative running balance. Phase 2.4 calculates cash from these ledger entries but derives revenue and operating expenses from invoices and standalone expenses, so neither label enters P&L.
+- Forecast assumptions keep potential recovery separate from expected receipts. The existing forecast row is a stored scenario fixture, not a service-generated or agent-generated prediction; Phase 2.4 can calculate new deterministic forecasts directly from ledger records.
 - `PaymentReceipt` rows contain deterministic metadata digests and synthetic storage keys only. No bytes are stored; every receipt remains `unverified`.
 
 ## Commands

@@ -10,8 +10,8 @@ The frontend currently uses `mockFinanceService` and centralized in-memory data.
 
 Errors use `{"error":{"code":"...","message":"...","request_id":"...","details":[]}}` where applicable. Every response includes an `X-Request-ID` header. Unexpected exception messages are logged server-side and not returned to clients. CORS allows only configured origins; defaults target local Vite development.
 
-## Phase 2.3 boundary
-The database contains 26 domain models, an Alembic initial revision and a deterministic synthetic demo dataset in the ignored local SQLite database. The dataset is not exposed over HTTP, and the frontend remains on its local mock service. There is no financial service layer, authentication/authorization layer, or merchant-facing API yet. Do not treat persisted records as available through HTTP until the approved Phase 2.4 and 2.5 work adds services and routes.
+## Phase 2.4 boundary
+The database contains 26 domain models, an Alembic initial revision, a deterministic synthetic demo dataset, and tenant-scoped financial/domain services. The dataset and services are not exposed over HTTP, and the frontend remains on its local mock service. There is no authentication/authorization layer or merchant-facing business API yet. Phase 2.5 must define and secure routes before persisted records are exposed to clients.
 
 ## Future adapter needs
 Use a versioned JSON API (for example `/api/v1`) behind the typed `DemoFinanceService`-style boundary. Proposed resources:

@@ -98,5 +98,13 @@
 - Alembic history, Python `compileall`, Pylance workspace diagnostics, read-only dataset validation and `git diff --check` passed. Dataset fingerprint remained `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
 - API tests applied the existing migration and seeded only isolated temporary databases. The project `.venv` and local default database were preserved.
 
+## Phase 2.6 — backend verification
+- Reused the existing Python 3.13.7 environment; made no dependency or environment changes.
+- Full backend test suite: **46 passed** with one upstream Starlette/httpx TestClient deprecation warning.
+- Alembic reports revision `437f4a77da22` at head; migration history and metadata check passed with no new operations.
+- `compileall`, Pylance workspace diagnostics and `pip check` passed. `pip check` found no broken requirements; the existing `~ip-25.2.dist-info` remnant warning remains.
+- Read-only synthetic dataset validation passed with the unchanged fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
+- No application code or dataset was changed. The unrelated pre-existing untracked root item remains untouched.
+
 ## Next
-Continue at **Phase 2.6 — Backend verification** only after developer direction. Keep the approved frontend unchanged and stop at the phase boundary.
+The next approved work is **Phase 3 — Six functional AI agents**. The user authorized Phases 3–7 in the sequence recorded in `NEXT_STEPS.md`. Preserve the approved frontend and dataset; do not begin external-provider work before Phase 5.

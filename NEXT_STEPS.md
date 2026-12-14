@@ -6,9 +6,14 @@
 3. **Phase 2.3 — Interconnected 90-Day Synthetic Financial Dataset and Demo Scenario Generation** — complete. The default local SQLite database is seeded and safely repeatable for the same seed/as-of date.
 4. **Phase 2.4 — Financial Service Layer and Deterministic Financial Calculation Engine** — complete. Added integer-paise calculations and tenant-scoped finance, recovery, reconciliation, security-evidence, growth, conversation, approval and dashboard services over the existing schema. Read/write services leave transaction commits to their caller.
 5. **Phase 2.5 — REST API implementation** — complete. Added demo-only bearer authentication, authenticated merchant-scoped v1 finance/workflow/conversation endpoints, response schemas, request transactions, error mappings, and API tests. The frontend remains unchanged and disconnected.
-6. **Phase 2.6 — Backend verification** — next approved task. Run the full backend suite, Alembic checks/history, syntax/type checks, and read-only synthetic dataset validation. Do not modify the approved frontend or introduce external providers.
+6. **Phase 2.6 — Backend verification** — complete. Full backend tests, migration checks/history, Python compilation, Pylance diagnostics, dependency check, and read-only dataset validation passed.
+7. **Phase 3 — Six functional AI agents** — next. Implement deterministic, tenant-scoped agents using existing services; do not invoke external providers yet.
+8. **Phase 4 — Agent orchestration and MCP** — implement bounded orchestration and merchant-scoped tools after Phase 3.
+9. **Phase 5 — Provider-backed capabilities** — Gemini with deterministic fallback, multilingual voice, receipt analysis, and a clearly labeled demo payment provider. External actions must remain simulated unless explicitly configured and disclosed.
+10. **Phase 6 — Frontend/backend integration** — connect the approved frontend through typed services and secure demo authentication without redesigning it.
+11. **Phase 7 — Final testing and demo preparation** — full validation, documented setup, and demo readiness.
 
-Stop at the Phase 2.6 boundary and await developer direction before any later phase. Preserve the approved frontend. Do not configure external AI, payment, messaging, bank, OCR, fraud, or speech integrations without separate explicit approval.
+The user has authorized Phases 3–7 in this order. Do not repeat completed phases or skip ahead. Stop at each phase boundary and wait for direction before starting the next phase. Preserve the approved frontend and dataset; do not expand provider access beyond the Phase 5 scope.
 
 ## Existing environment and safe data commands
 Use the configured Python 3.13.7 environment at `backend\.venv\Scripts\python.exe`; do not create another environment:

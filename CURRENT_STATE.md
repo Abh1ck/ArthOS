@@ -1,11 +1,11 @@
 # Current state
 
 ## Scope and status
-Phase 1.1 remains complete and unchanged. **Phases 2.1 through 2.5 are complete.** Phase 2.5 exposes the Phase 2.4 services through authenticated, merchant-scoped REST endpoints. The frontend is not connected to the backend API.
+Phase 1.1 remains complete and unchanged. **Phases 2.1 through 2.6 are complete.** Phase 2.5 exposes the Phase 2.4 services through authenticated, merchant-scoped REST endpoints; Phase 2.6 verification passed. The frontend is not connected to the backend API.
 
 ## Workspace and Git
-- Current `HEAD` is `fccb4e9`; no commit or push was made.
-- Phase 2.4 and 2.5 source, tests, and documentation changes are uncommitted. The pre-existing unrelated untracked root item shown by `git status` was left untouched.
+- Current `HEAD` is `b1bda4b`; no commit or push was made during Phase 2.6.
+- The pre-existing unrelated untracked root item shown by `git status` was left untouched. Phase 2.6 changed documentation only.
 - The default local SQLite database at `backend/data/arthos.db` contains the Phase 2.3 synthetic dataset and remains Git-ignored. Phase 2.5 tests used isolated temporary SQLite databases.
 - The supplied dashboard and chatbot reference images remain zero bytes; prior design work followed the written specification.
 - Use only Python 3.13.7 at `backend\.venv\Scripts\python.exe`. No package was installed during Phase 2.3.
@@ -43,6 +43,13 @@ Phase 1.1 remains complete and unchanged. **Phases 2.1 through 2.5 are complete.
 - All service-derived financial values remain centralized in Phase 2.4. No payment posting, merchant-profile mutation, AI response, agent run, provider integration, or frontend connection was added. Reminder drafts remain unsent; approvals do not execute actions; receipt checks always remain unverified.
 - Added isolated migration-backed API tests covering authentication, tenant isolation, pagination, financial projections, forecast persistence, conversation lifecycle, approval decisions, recovery drafts, reconciliation review, security summary, CSV export, and production login restrictions.
 
+## Phase 2.6 — backend verification
+- Verified with Python 3.13.7 from the existing `backend\.venv`; no environment or dependency changes were made.
+- Full backend test suite: **46 passed**. The sole warning is the existing Starlette/httpx TestClient deprecation.
+- `alembic current` reports `437f4a77da22 (head)`; `alembic history` and `alembic check` passed with no new schema operations.
+- `compileall`, Pylance workspace diagnostics, and `pip check` passed. `pip check` reported no broken requirements and repeated the existing `~ip-25.2.dist-info` remnant warning.
+- Read-only dataset validation passed with fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`; the default synthetic data was not modified.
+
 ## Validation
 - `backend\.venv\Scripts\python.exe -m pytest -q`: **46 passed**. One upstream Starlette/httpx TestClient deprecation warning remains.
 - `python -m scripts.seed_data --seed 42 --as-of 2026-12-13 --dry-run`: passed and rolled back all generated rows before the local database was seeded.
@@ -60,4 +67,4 @@ Phase 1.1 remains complete and unchanged. **Phases 2.1 through 2.5 are complete.
 - See [KNOWN_ISSUES.md](KNOWN_ISSUES.md) for prototype limitations.
 
 ## Exact next task
-**Phase 2.6 — Backend verification.** Await developer direction before starting; do not connect external services or modify the approved frontend.
+**Phase 3 — Six functional AI agents.** Implement only the next phase in the approved sequence; keep AI responses labeled as synthetic until a provider is explicitly enabled in Phase 5.

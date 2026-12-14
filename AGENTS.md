@@ -2,9 +2,9 @@
 
 ## Project scope
 - Build the frontend prototype in `frontend/`; do not initialize another frontend.
-- Phase 1 frontend is complete. Backend work is authorized only in the explicitly approved Phase 2 sequence documented in `NEXT_STEPS.md`; do not skip phases.
-- Current backend state is Phase 2.5: domain models, the initial Alembic migration, deterministic synthetic data, tenant-scoped services, and authenticated demo REST APIs are implemented. The next approved task is **Phase 2.6 — Backend verification**. Stop at each phase boundary.
-- Do not integrate external AI, payment, messaging, bank, OCR, or speech services without explicit approval.
+- Phase 1 frontend is complete. Continue backend work only in the approved order documented in `NEXT_STEPS.md`; do not skip phases.
+- Current backend state is Phase 2.6: domain models, deterministic synthetic data, tenant-scoped services, authenticated demo REST APIs, and verification are complete. The user authorized Phases 3–7 in order. The next task is **Phase 3 — Six functional AI agents**. Stop at each phase boundary.
+- External AI, payment, messaging, bank, OCR, and speech providers are authorized only where explicitly listed in the approved Phase 5 scope. Do not add providers earlier or expand the approved list.
 - Keep synthetic data and every simulated action clearly labelled. Never describe a preview as a live integration or real verification.
 - Before a major task, read `CURRENT_STATE.md`, `PROJECT_PROGRESS.md`, and this file. Inspect existing code and Git status before editing.
 - After meaningful work, update `PROJECT_PROGRESS.md` and `CURRENT_STATE.md` with completed work, files, tests, limitations, and the next exact step.

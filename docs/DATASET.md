@@ -4,7 +4,7 @@
 
 Phase 2.3 generates deterministic, interconnected demo records for the existing Phase 2.2 schema. The local default database `backend/data/arthos.db` is populated with seed `42`, as-of `2026-12-13`. The inclusive 90-day operating window is `2026-09-15` through `2026-12-13`; future due items extend up to 30 days after the as-of date.
 
-All merchants, customers, suppliers, products, invoices, transactions, forecasts, reminders, approvals and statuses are synthetic fixtures. They are not real financial records, customer communications, provider observations or AI output. No receipt image/file bytes, agent runs, external service calls or live actions were created. The frontend remains unchanged and is not connected to this backend data.
+All merchants, customers, suppliers, products, invoices, transactions, forecasts, reminders, approvals and statuses are synthetic fixtures. They are not real financial records, customer communications, provider observations or AI output. No receipt image/file bytes, agent runs, external service calls or live actions were created. Authenticated pages read a working copy of this dataset through the API. Owner accounts and later activity belong to the workspace and are excluded from the distributed files.
 
 The default local SQLite database is ignored by Git. Never reset, truncate or overwrite a nonempty database. The seed command requires the approved Alembic head, refuses unrecognized data and mismatched datasets, supports rollback-only dry runs, and permits a validated same-seed/as-of rerun as a no-op. Use a disposable SQLite file to experiment with another seed or date.
 
@@ -68,7 +68,7 @@ Invoice statuses are 2,875 paid, 25 partially paid, 58 overdue, 17 unpaid and 25
 
 ## Commands
 
-From `backend/`, using the existing Python 3.13.7 environment:
+For a fresh clone use the [first-run instructions](../README.md#run-locally), including migration before seeding. These commands assume an empty migrated fixture in `backend/` and Python 3.13. For an existing original fixture run only the final read-only validation command.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.seed_data --help

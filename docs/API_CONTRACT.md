@@ -2,7 +2,33 @@
 
 ## Status and scope
 
-React uses authenticated /api/v1 routes. All records remain synthetic. Gemini is optional.
+React uses `/api/v1`. Demo records are synthetic. Owner credentials, profile data and session state are private local data. Gemini is optional. See the running server's [OpenAPI explorer](http://127.0.0.1:8000/docs) for complete request schemas.
+
+## Owner accounts
+
+The following paths are relative to `/api/v1`. Public entry points are demo login, registration, password login and the Google configuration and sign-in routes.
+
+| Method and route | Behavior |
+| --- | --- |
+| `POST /auth/register` | Email, password and profile. Creates a separate merchant and owner, returns an eight-hour session |
+| `POST /auth/login` | Email and password. Returns `access_token` and `expires_in` |
+| `GET /auth/google` | Configuration availability only |
+| `POST /auth/google/start` and `POST /auth/google/finish` | Initiate the optional Google flow and exchange the callback code, state and proof |
+| `POST /auth/logout` | Revokes the current opaque owner session |
+| `POST /auth/password` | Current password in `current` and replacement in `password`. Revokes earlier owner sessions and issues a replacement |
+| `GET /profile` and `PATCH /profile` | Read profile or submit the complete editable profile. Email is read-only |
+| `POST /profile/avatar` | Raw PNG, JPEG or WebP up to 2,000,000 bytes and 12 megapixels. The server validates and re-encodes it. Use `application/x-remove` to remove the image |
+
+Owner sessions and signed synthetic demo tokens use different validation paths. Demo sign-out clears local state. The signed demo token has a fixed expiry.
+
+## Owner commands
+
+- `GET /dues` reads outstanding invoices, contact information, customer language and consent in the active merchant.
+- `POST /payments/preview` takes `invoice_id`, integer `amount_paise`, `kind` (reported or manual), `method` and `reference`. A preview does not change balances.
+- `POST /payments/{command_id}/confirm` requires `{"confirm": true}` within five minutes. The API scopes the command to the merchant and user, rechecks the balance and reference, and returns a duplicate indicator on repeated confirmation. Reported entries remain pending. A manual receipt posts a successful local transaction and allocation. Both return `verified: false`.
+- `POST /reminders` accepts `invoice_id`, `channel` (phone, SMS as `sms`, or email), `language`, `when`, `interval_days`, `limit`, `draft` and optional `promise` and `notes`. It requires an unpaid balance, consent, contact details and a future time between 09:00 inclusive and 18:00 exclusive in the merchant timezone. The limit is 1–5 attempts. Zero interval means once.
+- `GET /reminders` derives schedule status from approval, remaining time slots, unpaid balance and consent. `POST /reminders/{uid}/cancel` cancels the schedule. No outbound dispatch occurs.
+- `POST /reminders/simulate` accepts a typed `response` and returns a proposed date or stop signal. It places no call and does not itself save a schedule.
 
 All amounts are integer minor units with an accompanying currency code. Time values are timezone-aware ISO-8601 timestamps; business periods use ISO dates. Paginated collections return `items`, `total`, `page`, and `page_size`.
 
@@ -12,7 +38,7 @@ Set `ARTHOS_DEMO_LOGIN_SECRET` in the ignored backend `.env` file or environment
 
 `POST /api/v1/auth/demo-login` accepts a JSON `merchant_id` and synthetic demo-user `email`, plus the `X-Demo-Login-Key` header. It returns an eight-hour bearer token and `demo_only: true`. Only active users with an `@arthos-demo.invalid` address and an active merchant can log in. `GET /api/v1/me` returns the authenticated actor and merchant.
 
-Every other `/api/v1` route requires `Authorization: Bearer <token>`. Each request verifies the token and rechecks the user and merchant are active. Tenant scope comes only from the verified token; client-supplied merchant IDs or headers do not select a tenant. This shared-secret flow is for a synthetic local demo, not production authentication or authorization.
+Protected `/api/v1` routes require `Authorization: Bearer <token>`. Each request verifies the token and rechecks the user and merchant are active. Tenant scope comes only from the verified token; client-supplied merchant IDs or headers do not select a tenant. This shared-secret flow is for a synthetic local demo, not production authentication or authorization.
 
 ## Endpoints
 
@@ -69,9 +95,9 @@ All paths below are relative to /api/v1 and require a bearer. The current scenar
 
 - GET /overview returns successful allocated receipt totals by payment method and monthly allocated receipts versus expense and bill outflows.
 - GET /analysis/{agent} reads the specialist report without recording a run. Voice lists languages.
-- POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (English, Hindi, Kannada), conversation_id or invoice_id for a recovery draft. Unknown request properties are rejected.
+- POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (English, Hindi, Kannada), conversation_id, a supported page name, or invoice_id for a recovery draft. Unknown request properties are rejected.
 - Responses include conversation_id, answer, language, results, mode, failed, run_ids and synthetic. Inspect failed even on HTTP 200. The specialist savepoint is rolled back on error. The failed run and sanitized error remain for inspection.
 - GET /activity returns the latest 100 scoped executions. GET /integrations reports configuration. Only the turn response identifies actual routing mode.
 - POST /payments/lookup takes reference and optional integer amount_paise, claimed_date and claimed_status. It returns ledger candidates, existing receipt IDs, allocations, settlement items and verified=false.
 - POST /receipts/extract accepts raw JPEG or PNG up to 2,000,000 bytes and 12 megapixels. It re-encodes the image and requests structured Gemini extraction. Use manual entry for unavailable or incomplete extraction. No uploaded bytes are persisted.
-- The recovery agent creates a pending human approval together with an unsent draft. Repeating the same invoice, language and scenario date returns the prior approval. No execution route exists.
+- The recovery agent creates a pending human approval together with an unsent draft. Repeating the same invoice, language and scenario date returns the prior approval. No reminder dispatch route exists.

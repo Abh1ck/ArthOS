@@ -1,3 +1,4 @@
+import { t, useLocale } from '../i18n'
 import { useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -20,10 +21,10 @@ export function Loading({ queries }: { queries: Query[] }) {
   return error ? (
     <div className="security-warning" role="alert">
       {error.message}
-      <Button onClick={() => queries.forEach((q) => void q.refetch())}>Retry</Button>
+      <Button onClick={() => queries.forEach((q) => void q.refetch())}>{t('Retry')}</Button>
     </div>
   ) : (
-    <p role="status">Loading synthetic records…</p>
+    <p role="status">{t('Loading…')}</p>
   )
 }
 export function Activity({ runs }: { runs: Run[] }) {
@@ -33,7 +34,7 @@ export function Activity({ runs }: { runs: Run[] }) {
         <div className="activity-row" key={r.id}>
           <span className="activity-dot" />
           <div>
-            <strong>{r.name}</strong>
+            <strong>{t(r.name)}</strong>
             <p>
               {r.error || r.details.services.join(' · ')}{' '}
               {r.details.approval_required ? ' · Human approval required' : ''}
@@ -52,26 +53,27 @@ export function Activity({ runs }: { runs: Run[] }) {
   )
 }
 export function AgentPanel({ agent }: { agent?: string }) {
-  const run = useMutation({ mutationFn: (key: string) => chat('Review ' + key, undefined, undefined, key) })
+  const { language } = useLocale()
+  const run = useMutation({ mutationFn: (key: string) => chat('Review ' + key, language, undefined, key) })
   return (
     <Panel title={agent ? 'Agent analysis' : 'Your AI team'}>
       <div className="filter-toolbar">
         {(agent ? [agent] : ['finance', 'recovery', 'reconciliation', 'security', 'growth', 'voice']).map(
           (k) => (
             <Button key={k} variant="secondary" disabled={run.isPending} onClick={() => run.mutate(k)}>
-              Run {k}
+              {t('Run')} {t(k)}
             </Button>
           ),
         )}
       </div>
-      {run.isPending && <p role="status">Running analysis…</p>}
+      {run.isPending && <p role="status">{t('Running analysis…')}</p>}
       {run.error && <p role="alert">{run.error.message}</p>}
       {run.data && (
         <div className="voice-response">
           <Status>{run.data.failed ? 'Failed' : run.data.mode}</Status>
           <p>{run.data.answer}</p>
           <Link className="text-link" to="/assistant">
-            Open chat history
+            {t('Open chat history')}
           </Link>
         </div>
       )}
@@ -80,12 +82,12 @@ export function AgentPanel({ agent }: { agent?: string }) {
 }
 export function Grid({ labels, rows }: { labels: string[]; rows: ReactNode[][] }) {
   return rows.length ? (
-    <div className="table-scroll">
+    <div className="table-scroll" role="region" tabIndex={0} aria-label={labels.map(t).join(', ')}>
       <table>
         <thead>
           <tr>
             {labels.map((l) => (
-              <th key={l}>{l}</th>
+              <th key={l}>{t(l)}</th>
             ))}
           </tr>
         </thead>
@@ -93,7 +95,12 @@ export function Grid({ labels, rows }: { labels: string[]; rows: ReactNode[][] }
           {rows.map((r, i) => (
             <tr key={i}>
               {r.map((cell, j) => (
-                <td key={j}>{cell}</td>
+                <td key={j}>
+                  {typeof cell === 'string' &&
+                  /^(Status|Method|Direction|Language|Action|Evidence|Comparison|Reuse)$/.test(labels[j])
+                    ? t(cell)
+                    : cell}
+                </td>
               ))}
             </tr>
           ))}
@@ -141,17 +148,21 @@ export function Records<T>({
       <div className="filter-toolbar">
         <label className="search-field">
           <input
-            aria-label={'Search ' + title}
+            aria-label={t('Search') + ' ' + t(title)}
             maxLength={80}
-            placeholder={'Search ' + title}
+            placeholder={t('Search') + ' ' + t(title)}
             onChange={(e) => set('search', e.target.value)}
           />
         </label>
         {filters.map(([k, values]) => (
           <select key={k} aria-label={k} className="select-compact" onChange={(e) => set(k, e.target.value)}>
-            <option value="">All {k}</option>
+            <option value="">
+              {t('All')} {t(k)}
+            </option>
             {values.map((v) => (
-              <option key={v}>{v}</option>
+              <option key={v} value={v}>
+                {t(v)}
+              </option>
             ))}
           </select>
         ))}
@@ -161,15 +172,15 @@ export function Records<T>({
           <Grid labels={labels} rows={q.data.items.map(row)} />
           <div className="filter-toolbar">
             <Button variant="secondary" disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Previous
+              {t('Previous')}
             </Button>{' '}
-            Page {page} · {q.data.total} records{' '}
+            {t('Page')} {page} · {q.data.total} {t('records')}{' '}
             <Button
               variant="secondary"
               disabled={page * 15 >= q.data.total}
               onClick={() => setPage(page + 1)}
             >
-              Next
+              {t('Next')}
             </Button>
           </div>
         </>

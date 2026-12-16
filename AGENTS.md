@@ -1,5 +1,8 @@
 # ArthOS contributor and session guidance
 
+Phase 8 local workflows are implemented from 44eb0e6. Preserve the Phase 8 design and existing financial data. Read docs/PHASE8.md before authentication, recovery or UI work. Use the migrated workspace for the app and keep arthos.db unchanged. Use .venv for the backend. Do not install global skills or recreate the checkpoint. Live services remain outside the verified scope.
+
+
 ## Project scope
 - Phases 3 through 7 are integrated. Earlier stop conditions are superseded. Preserve the approved frontend design and authenticated integration. Use the backend as the financial source of truth.
 - Build the frontend prototype in `frontend/`; do not initialize another frontend.

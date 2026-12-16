@@ -6,16 +6,18 @@ import { chat, type Reply } from '../services/api'
 import type { Language } from '../types'
 import { PageHeader } from './shared'
 
-type Recognition = {
+import { chooseThread, thread, command, detect } from '../services/munshi'
+import { t, useLocale } from '../i18n'
+export type Recognition = {
   lang: string
   start: () => void
   stop: () => void
   abort: () => void
   onend: () => void
-  onresult: (e: { results: { transcript: string }[][] }) => void
+  onresult: (e: { results: { transcript: string; confidence?: number }[][] }) => void
   onerror: (e: { error: string }) => void
 }
-type Browser = Window & {
+export type Browser = Window & {
   SpeechRecognition?: new () => Recognition
   webkitSpeechRecognition?: new () => Recognition
 }
@@ -24,7 +26,9 @@ export function VoicePage() {
   const browser = window as Browser
   const Engine = browser.SpeechRecognition || browser.webkitSpeechRecognition
   const mic = useRef<Recognition | null>(null)
-  const [language, setLanguage] = useState<Language>('English')
+  const [language, setLanguage] = useState<Language | 'Auto'>('Auto')
+  const preferred = useLocale((s) => s.language)
+  const conversation = thread((s) => s.id)
   const [text, setText] = useState('')
   const [answer, setAnswer] = useState<Reply>()
   const [recording, record] = useState(false)
@@ -47,14 +51,18 @@ export function VoicePage() {
     try {
       const recognition = new Engine()
       mic.current = recognition
-      recognition.lang = codes[language]
-      recognition.onresult = (e) => setText(e.results[0][0].transcript)
+      recognition.lang = codes[language === 'Auto' ? preferred : language]
+      recognition.onresult = (e) => {
+        const result = e.results[0][0]
+        setText(result.transcript)
+        if ((result.confidence ?? 1) < 0.65) fail(t('Review the transcript before submitting'))
+      }
       recognition.onend = () => record(false)
       recognition.onerror = (e) => {
         record(false)
         fail(
           e.error === 'not-allowed'
-            ? 'Microphone permission was denied.'
+            ? t('Microphone permission was denied.')
             : 'Speech unavailable · ' + e.error + '. Type your question instead.',
         )
       }
@@ -69,7 +77,11 @@ export function VoicePage() {
     wait(true)
     fail('')
     try {
-      setAnswer(await chat(text, language, answer?.conversation_id))
+      if (command(text)) return
+      const detected = detect(text, preferred)
+      const reply = await chat(text, language === 'Auto' ? detected : language, conversation)
+      chooseThread(reply.conversation_id)
+      setAnswer(reply)
     } catch (e) {
       fail((e as Error).message)
     } finally {
@@ -98,14 +110,17 @@ export function VoicePage() {
         <Panel title="Voice controls">
           <div className="voice-controls">
             <label className="field-label">
-              Conversation language
+              {t('Conversation language')}
               <select
                 disabled={recording || busy}
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as Language)}
               >
+                <option value="Auto">{t('Auto detect')}</option>
                 {Object.keys(codes).map((k) => (
-                  <option key={k}>{k}</option>
+                  <option key={k} value={k}>
+                    {t(k)}
+                  </option>
                 ))}
               </select>
             </label>
@@ -113,17 +128,17 @@ export function VoicePage() {
               <button
                 className={'voice-mic ' + (recording ? 'recording' : '')}
                 disabled={!Engine || busy}
-                aria-label={recording ? 'Stop recording' : 'Request microphone access'}
+                aria-label={recording ? t('Stop recording') : t('Request microphone access')}
                 onClick={listen}
               >
                 {recording ? <Pause /> : <Mic />}
               </button>
               <strong>
                 {!Engine
-                  ? 'Speech unavailable · type instead'
+                  ? t('Speech unavailable · type instead')
                   : recording
-                    ? 'Listening · tap to stop'
-                    : 'Tap to start recognition'}
+                    ? t('Listening · tap to stop')
+                    : t('Tap to start recognition')}
               </strong>
             </div>
             {error && <p role="alert">{error}</p>}
@@ -132,11 +147,11 @@ export function VoicePage() {
         <Panel title="Editable transcript">
           <div className="voice-transcript">
             <label className="field-label">
-              Question
+              {t('Question')}
               <textarea rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
             </label>
             <Button disabled={!text.trim() || busy || recording} onClick={() => void submit()}>
-              {busy ? 'Running agents…' : 'Ask ArthOS'}
+              {busy ? t('Processing') : t('Ask Munshi')}
             </Button>
           </div>
         </Panel>
@@ -145,7 +160,7 @@ export function VoicePage() {
         <Panel title="Agent response">
           <div className="voice-response">
             <strong>{answer?.mode}</strong>
-            <p>{answer?.answer || 'Ask a question to see the analysis.'}</p>
+            <p>{answer?.answer || t('Ask a question to see the analysis.')}</p>
           </div>
         </Panel>
         <Panel title="Spoken response">
@@ -153,17 +168,17 @@ export function VoicePage() {
             {window.speechSynthesis ? (
               <>
                 <Button disabled={!answer} onClick={speak}>
-                  Read aloud
+                  {t('Read aloud')}
                 </Button>
                 <Button variant="secondary" onClick={() => window.speechSynthesis.cancel()}>
-                  Stop playback
+                  {t('Stop playback')}
                 </Button>
               </>
             ) : (
-              'Playback unsupported'
+              t('Playback unsupported')
             )}
             <Link className="text-link" to="/assistant">
-              Open conversation history
+              {t('Open conversation history')}
             </Link>
           </div>
         </Panel>

@@ -36,7 +36,7 @@ def walkthrough(ws, secret):
 
     def see(text):
         try:
-            wait_for(lambda: js("document.body?.innerText.includes("+json.dumps(text)+")"))
+            wait_for(lambda: js("document.body?.innerText.toLowerCase().includes("+json.dumps(text.lower())+")"))
             print("OK", text.encode("ascii","replace"), flush=True)
         except TimeoutError:
             print(str(js("document.body?.innerText")).encode("ascii","replace")[:1200])
@@ -54,20 +54,90 @@ def walkthrough(ws, secret):
     def page(name):
         click(f'nav a[href="/{name}"]')
 
-    js("location.href='http://127.0.0.1:5173/login'")
+    def cdp(method,**params):
+        ws.send(json.dumps(dict(id=2,method=method,params=params)))
+        while True:
+            r=json.loads(ws.recv(timeout=10))
+            if r.get("id")==2:
+                return r["result"]
+    def size(width):
+        cdp("Emulation.setDeviceMetricsOverride",width=width,height=910,deviceScaleFactor=1,mobile=False)
+        time.sleep(.4)
+    def capture(name):
+        import base64
+        folder=Path("../docs/qa")
+        folder.mkdir(parents=True,exist_ok=True)
+        (folder/(name+".jpg")).write_bytes(base64.b64decode(cdp("Page.captureScreenshot",format="jpeg",quality=78)["data"]))
+    js("location.href='http://127.0.0.1:5187/'")
+    see("Create account")
+    size(1440)
+    capture("welcome")
+    size(390)
+    assert js("document.documentElement.scrollWidth<=innerWidth")
+    capture("welcome-mobile")
+    size(1440)
+    js("location.href='http://127.0.0.1:5187/login'")
+    click("details summary")
     see("Demo login key")
     enter("input[name=key]",secret)
     click(".auth-submit")
     see("50,000")
     see("Sharma Electronics")
+    size(1440)
+    capture("overview")
+    for language,code in [("Hindi","hi"),("Kannada","kn"),("English","en")]:
+        js("(()=>{let e=document.querySelector('.topbar select');e.value='"+language+"';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        wait_for(lambda:js("document.documentElement.lang") == code)
+        for theme in ["dark","light"]:
+            if js("document.documentElement.dataset.theme")!=theme:
+                click(".theme-toggle")
+            wait_for(lambda:js("document.documentElement.dataset.theme")==theme)
+            for width in [1920,1440,1280,768,390]:
+                size(width)
+                assert js("document.documentElement.scrollWidth<=innerWidth && !!document.querySelector('.launcher')"),(width,language,theme)
+                if (code,theme,width) in [("kn","light",390),("hi","dark",768),("en","light",1440)]:
+                    capture(f"{code}-{theme}-{width}")
+    print("30 dashboard combinations passed",flush=True)
+    size(1440)
+    click(".launcher")
+    time.sleep(.4)
+    capture("munshi")
+    enter(".popup textarea","record payment")
+    click(".popup form button:last-child")
+    wait_for(lambda:js("document.querySelector('.pay select')?.options.length>1"))
+    js("document.querySelector('.pay select').selectedIndex=1")
+    enter(".pay input[name=amount]","1")
+    enter(".pay input[name=reference]","QA-PENDING-001")
+    click(".pay form button")
+    see("Confirm entry")
+    click(".pay .button-primary")
+    see("Payment recorded")
+    click(".launcher")
     page("assistant")
-    see("ArthOS Assistant")
+    see("Munshi")
+    wait_for(lambda:js("!!document.querySelector('textarea')"))
     enter("textarea", "Upcoming cash shortage?")
     click(".send-button")
     for text in ("12,000", "70,000", "8,000", "15,000", "7,000", "2,500"):
         see(text)
     page("recovery")
     see("Draft for approval")
+    wait_for(lambda:js("document.querySelector('#reminders')?.options.length>1"))
+    for idx in range(1,1+min(80,js("document.querySelector('#reminders').options.length-1"))):
+        js("(()=>{let e=document.querySelector('#reminders');e.selectedIndex="+str(idx)+";e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        if js("document.body.innerText.includes('Consent recorded')"):
+            break
+    see("Consent recorded")
+    click(".schedule button")
+    see("Call simulation")
+    enter(".schedule input[placeholder]","Main paanch din baad payment karunga")
+    click(".schedule .wide.stack button")
+    click(".schedule .wide.stack button:nth-of-type(2)")
+    wait_for(lambda:js("!!document.querySelector('#reminder-when').value"))
+    click(".schedule > button")
+    wait_for(lambda:js("!!document.querySelector('time') && !document.querySelector('.schedule')"))
+    click("time ~ button")
+    see("cancelled")
     click("tbody button")
     see("Unsent")
     page("approvals")
@@ -109,16 +179,62 @@ def walkthrough(ws, secret):
     see("Next")
     click('a[href="/settings"]')
     see("Synthetic ledger only")
+    for route in ["assistant","finance","recovery","reconciliation","security","growth","voice","transactions","reports","approvals","settings"]:
+        page(route)
+        wait_for(lambda:js("!!document.querySelector('.page-container :is(.panel,.assistant-workspace)')"))
+        size(390)
+        if not js("document.documentElement.scrollWidth<=innerWidth"):
+            raise AssertionError((route,js("document.documentElement.scrollWidth")))
+        if route in ("assistant","recovery"):
+            capture(route+"-mobile")
+        assert js("!!document.querySelector('.launcher')")
+    size(1440)
     click(".app-footer button")
+    click("details summary")
     see("Demo login key")
-    js("const shop=document.querySelector('select');shop.value='1';shop.dispatchEvent(new Event('change',{bubbles:true}))")
+    js("const shop=document.querySelector('details select');shop.value='1';shop.dispatchEvent(new Event('change',{bubbles:true}))")
     see("owner+gf")
     enter("input[name=key]", secret)
     click(".auth-submit")
     see("Gupta Fashion Store")
+    wait_for(lambda:js("!!document.querySelector('.topbar select')"))
+    js("(()=>{let e=document.querySelector('.topbar select');e.value='English';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+    wait_for(lambda:js("document.documentElement.lang")=="en")
     see("Cash balance")
     page("reports")
     see("No runs yet")
+    click(".app-footer button")
+    click('a[href="/register"]')
+    see("Personal details")
+    password=secrets.token_urlsafe(24)
+    email="owner@example.com"
+    for name,value in dict(name="Test Owner",phone="9876543210",email=email,password=password,confirm=password).items():
+        enter(f"input[name={name}]",value)
+    click(".access-card form button")
+    see("Business name")
+    for name in ("shop","category","nature","address","city"):
+        enter(f"input[name={name}]","Sample Store")
+    click(".access-card form button")
+    see("Personalize")
+    click(".access-card form button")
+    see("Sample Store")
+    click(".user-button")
+    see("Change picture")
+    enter("dialog input[name=shop]","Changed Store")
+    click("dialog form button")
+    see("Changed Store")
+    js("""(()=>{const c=document.createElement('canvas');c.toBlob(b=>{let d=new DataTransfer();d.items.add(new File([b],'demo.png',{type:'image/png'}));let f=document.querySelector('input[type=file]'); f.files=d.files;f.dispatchEvent(new Event('change',{bubbles:true}))})})()""")
+    see("Remove picture")
+    click("dialog .icon-button")
+    time.sleep(.45)
+    click(".app-footer button")
+    see("Sign in")
+    enter("input[name=email]",email)
+    enter("input[name=password]",password)
+    click(".access-card form button")
+    see("Changed Store")
+    wait_for(lambda:js("!!document.querySelector('.user-button img')"))
+    print("Owner registration, edit, avatar and re-login passed")
 
 
 def main():
@@ -131,6 +247,8 @@ def main():
             source.backup(dest)
         dest.close()
         source.close()
+        subprocess.run([sys.executable,"-m","alembic","upgrade","head"],check=True,
+                       env={**os.environ,"ARTHOS_DATABASE_URL":"sqlite:///"+db.as_posix()})
         try:
             def start(command, cwd=".", **env):
                 processes.append(subprocess.Popen(command, cwd=cwd, env={**os.environ, **env},
@@ -138,10 +256,10 @@ def main():
 
             start([sys.executable,"-m","uvicorn","app.main:app","--port","8019","--log-level","warning"],
                   ARTHOS_DATABASE_URL="sqlite:///"+db.as_posix(), ARTHOS_DEMO_LOGIN_SECRET=secret,
-                  GEMINI_API_KEY="", GEMINI_MODEL="")
-            start(["node","node_modules/vite/bin/vite.js","--host","127.0.0.1","--strictPort"],
+                  ARTHOS_CORS_ORIGINS='["http://127.0.0.1:5187"]',GEMINI_API_KEY="", GEMINI_MODEL="")
+            start(["node","node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5187","--strictPort","--bypass-lock"],
                   "../frontend", VITE_API_BASE_URL="http://127.0.0.1:8019/api/v1")
-            for url in ("http://127.0.0.1:8019/ready","http://127.0.0.1:5173/"):
+            for url in ("http://127.0.0.1:8019/ready","http://127.0.0.1:5187/"):
                 wait_for(lambda: urlopen(url, timeout=2).status == 200)
                 assert all(p.poll() is None for p in processes)
             start([r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe","--headless",

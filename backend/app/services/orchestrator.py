@@ -21,6 +21,7 @@ class Task(BaseModel):
     language: Language | None = None
     conversation_id: UUID | None = None
     invoice_id: UUID | None = None
+    page: Literal["dashboard","assistant","finance","recovery","reconciliation","security","growth","voice","transactions","settings","approvals","reports"] | None = None
 
 
 def activity(db, mid):
@@ -74,7 +75,7 @@ def execute(db, actor, task, agent=None, route=None):
             selected.insert(0, focus)
         mode = "Gemini routing · validated templates"
     if not selected:
-        selected = ["finance"]
+        selected = [task.page if task.page in a.AGENTS else "finance"]
     if task.invoice_id and "recovery" not in selected:
         raise ServiceValidationError("Select recovery to request a reminder")
     findings, answers, ids = {}, [], []

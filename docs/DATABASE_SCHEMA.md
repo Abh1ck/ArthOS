@@ -1,8 +1,21 @@
-# Database schema — Phase 2.2 schema, Phase 2.3 data
+# Database schema — financial records and workspace state
 
-The backend contains 26 SQLAlchemy domain models, an initial Alembic migration (`437f4a77da22`), and Phase 2.4 tenant-scoped financial/domain services. The default ignored local SQLite database also contains the deterministic synthetic dataset: seed `42`, as-of `2026-12-13`. The services can calculate over this fictional data, but it is not connected to the frontend, exposed through business endpoints, connected to a provider, or externally verified. See [DATASET.md](./DATASET.md) for all record counts and [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md) for scenario definitions. Apply schema changes with Alembic; `create_all()` is not a deployment mechanism.
+The backend contains 26 SQLAlchemy domain models, an initial Alembic migration (`437f4a77da22`), and Phase 2.4 tenant-scoped financial/domain services. The default ignored local SQLite database also contains the deterministic synthetic dataset: seed `42`, as-of `2026-12-13`. The services can calculate over this fictional data, and expose the results through authenticated merchant-scoped REST endpoints. The ledger is local and synthetic. See [DATASET.md](./DATASET.md) for all record counts and [DEMO_SCENARIOS.md](./DEMO_SCENARIOS.md) for scenario definitions. Apply schema changes with Alembic; `create_all()` is not a deployment mechanism.
 
 The development database defaults to `backend/data/arthos.db` and is ignored by Git. Tests and migration checks use isolated temporary SQLite files.
+
+## Workspace tables
+
+Revision `81ad708cf100` follows `437f4a77da22`. The four additions use SQLAlchemy Core tables in `backend/app/models/workspace.py`. The original 26 domain models remain the financial foundation.
+
+| Table | Keys and purpose |
+| --- | --- |
+| `owner_accounts` | User FK, unique email, optional scrypt hash or Google subject and JSON profile including the optional avatar |
+| `owner_sessions` | Token digest, user FK and expiry. Deleting a row invalidates the corresponding owner session |
+| `oauth_attempts` | State digest, nonce, proof digest and short expiry for Google sign-in |
+| `workspace_commands` | Merchant and user, command ID, kind, status, JSON payload and timestamp. Schedule commands reference an approval. Payment keys are unique per merchant |
+
+Treat the working SQLite file as private. Neither the original fixture nor the working copy belongs in Git.
 
 ## Conventions and tenant boundaries
 
@@ -11,7 +24,7 @@ The development database defaults to `backend/data/arthos.db` and is ignored by 
 - Money is stored as integer paise (`BIGINT`) with a three-character currency code. Invoice line quantity uses `NUMERIC(12, 3)`. Times use the UTC-normalizing `UTCDateTime` type; SQLite stores normalized naive-UTC values and restores UTC-aware values on reads. Dates without a time use `DATE`.
 - Tenant-owned tables have a unique `(merchant_id, id)` key. Foreign keys to another tenant-owned record include `merchant_id`, preventing cross-merchant references at the database layer. Financial and audit references use restrictive deletes.
 - Merchant languages and agent names have explicit allowlists. Status, role, direction, amount, date-order, and other domain bounds are expressed as database checks where practical.
-- JSON columns hold structured snapshots or evidence, not secrets or uploaded file bytes. Receipt `storage_key` is metadata only.
+- Financial JSON columns hold snapshots and evidence. The separate owner profile JSON can contain a re-encoded avatar. Receipt `storage_key` is metadata only.
 - Tenant-scoped indexes cover `merchant_id`; additional query indexes are listed below.
 
 ## Tables
@@ -120,7 +133,7 @@ All edges between tenant-owned entities are constrained by matching `merchant_id
 - Database constraints protect row-level values and tenant ownership. Phase 2.4 services validate allocation sums against invoice totals, successful allocation sums against incoming transaction amounts, currency compatibility, and cross-row calculations. Additional lifecycle invariants still need API-level transaction and authorization policies.
 - Forecast snapshots store their assumptions and enforce their stated arithmetic formula. They do not prove that predicted receipts or obligations will occur.
 - Approval rows store proposed action payloads and decision actors/timestamps; audit logs store actor and entity references. Neither table executes an external action. Preserve audit history and prevent unauthorized mutation in the service layer.
-- Receipt data stores metadata and extracted fields only. No OCR, authenticity, fraud or payment verification service is present. Never represent a stored `verification_status` as a real check without an authorized verification process.
+- Receipt data stores metadata and extracted fields only. Optional Gemini extraction can read a submitted image. It cannot authenticate the receipt or confirm settlement. Never represent a stored `verification_status` as a real check without an authorized verification process.
 
 ## Phase 2.3 synthetic fixture notes
 
@@ -128,14 +141,15 @@ All edges between tenant-owned entities are constrained by matching `merchant_id
 - The schema has no opening-balance column. The fixture uses explicit synthetic opening-balance incoming and owner-draw outgoing transactions to reach each merchant's target cash without a negative running balance. These are balance-sheet entries, not income or operating expense. Phase 2.4 revenue/expense calculations derive from invoice and standalone expense records rather than cash movements.
 - Every supplier bill has one linked expense row with category `Procurement`. It represents the same obligation. Count the bill once for cash obligations and avoid adding the linked expense again.
 - Invoice line items hold the authoritative calculated value. Successful incoming allocations determine paid amounts; failed and pending payment attempts have no allocation. Refunded originals remain excluded from paid balances and are paired with equal outgoing reversals and replacement payments.
-- Forecast assumptions, promise statuses, reconciliation exceptions, receipt claims, security alerts and reminder approvals are deliberately synthetic examples. No `AgentRun` rows, assistant messages, actual receipt files, provider observations or external actions exist.
+- Forecast assumptions, promise statuses, reconciliation exceptions, receipt claims, security alerts and reminder approvals are deliberately synthetic examples. The original fixture contains no `AgentRun` rows, assistant messages, receipt files, provider observations or external actions. Runs and messages accumulate in the working copy.
 
 ## Migration and validation
 
-The initial migration is `backend/alembic/versions/437f4a77da22_initial_financial_schema.py`. Use the existing environment:
+The initial migration is `backend/alembic/versions/437f4a77da22_initial_financial_schema.py`. After the launcher has prepared the workspace, inspect its revision from the repository root in a separate shell:
 
 ```powershell
-cd backend
+Set-Location backend
+$env:ARTHOS_DATABASE_URL = 'sqlite:///./data/workspace.db'
 .\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m alembic current
 .\.venv\Scripts\python.exe -m alembic check

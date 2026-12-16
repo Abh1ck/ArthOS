@@ -183,7 +183,7 @@ def _validate_idempotent_rerun(
             "refusing to overwrite or mix datasets."
         )
     report = validate_dataset(session, expected_seed=seed, expected_as_of=as_of)
-    if counts != report.counts:
+    if any(counts.get(k) != v for k,v in report.counts.items()) or any(v for k,v in counts.items() if k not in report.counts):
         raise SeedDataError("Existing synthetic dataset counts changed during validation.")
     return report
 

@@ -172,7 +172,7 @@ def validate_dataset(
 
 
 def _validate_tenant_ownership(session: Session, merchant_ids: set[UUID]) -> None:
-    for table in Base.metadata.tables.values():
+    for table in (Base.metadata.tables[name] for name in EXPECTED_COUNTS):
         if "merchant_id" not in table.c:
             continue
         query = select(func.count()).select_from(table).where(
@@ -812,7 +812,7 @@ def _table_counts(session: Session) -> dict[str, int]:
         table.name: int(
             session.scalar(select(func.count()).select_from(table)) or 0
         )
-        for table in sorted(Base.metadata.tables.values(), key=lambda row: row.name)
+        for table in sorted((Base.metadata.tables[name] for name in EXPECTED_COUNTS), key=lambda row: row.name)
     }
 
 
@@ -827,7 +827,7 @@ def _count_error(actual: dict[str, int]) -> str:
 
 def _fingerprint(session: Session) -> str:
     digest = hashlib.sha256()
-    for table in sorted(Base.metadata.tables.values(), key=lambda row: row.name):
+    for table in sorted((Base.metadata.tables[name] for name in EXPECTED_COUNTS), key=lambda row: row.name):
         primary_key = list(table.primary_key.columns)
         statement = select(table).order_by(*primary_key)
         for row in session.execute(statement).mappings():

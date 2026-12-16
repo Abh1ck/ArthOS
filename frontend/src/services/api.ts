@@ -2,13 +2,23 @@ import { QueryClient, useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
 import type { Language } from '../types'
 
-const base = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/$/, '')
+export const baseUrl = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(
+  /\/$/,
+  '',
+)
 export const cache = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: 30000 } } })
 export const useSession = create(() => ({
   token: sessionStorage.getItem('arthos-token'),
   expires: Number(sessionStorage.getItem('arthos-expires')),
 }))
 export function logout() {
+  const token = useSession.getState().token
+  if (token?.startsWith('owner_'))
+    void fetch(baseUrl + '/auth/logout', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token },
+      keepalive: true,
+    }).catch(() => {})
   sessionStorage.removeItem('arthos-token')
   sessionStorage.removeItem('arthos-expires')
   useSession.setState({ token: null, expires: 0 })
@@ -29,7 +39,7 @@ export async function request<T>(
     ? { 'X-Demo-Login-Key': key }
     : { Authorization: 'Bearer ' + token }
   if (body !== undefined) headers['Content-Type'] = body instanceof File ? body.type : 'application/json'
-  const response = await fetch(base + path, {
+  const response = await fetch(baseUrl + path, {
     method,
     headers,
     body: body instanceof File ? body : JSON.stringify(body),
@@ -54,6 +64,11 @@ export async function login(merchant_id: string, email: string, key: string) {
     'POST',
     key,
   )
+  beginSession(data)
+}
+export type Token = { access_token: string; expires_in: number }
+export function beginSession(data: Token) {
+  sessionStorage.removeItem('welcome')
   const expires = Date.now() + data.expires_in * 1000
   cache.clear()
   sessionStorage.setItem('arthos-token', data.access_token)
@@ -105,12 +120,14 @@ export const chat = async (
   conversation_id?: string,
   agent?: string,
   invoice_id?: string,
+  page?: string,
 ) => {
   const reply = await request<Reply>(agent ? '/agents/' + agent : '/chat', {
     question,
     language,
     conversation_id,
     invoice_id,
+    page,
   })
   void cache.invalidateQueries({
     predicate: (q) => /^\/(activity|conversations|approvals)/.test(String(q.queryKey[0])),

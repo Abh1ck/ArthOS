@@ -1,9 +1,18 @@
+import { t } from '../i18n'
 import { Panel, Metric } from '../components/ui'
 import { useApi, money, type Summary } from '../services/api'
 import { PageHeader } from './shared'
 import { AgentPanel, Grid, Loading, Records } from './workspace'
 import { CashFlowChart } from '../components/Charts'
 
+import { openPayment } from '../services/munshi'
+function payment(search: string) {
+  return (
+    <button className="text-link" onClick={() => openPayment(search)}>
+      {t('Record payment')}
+    </button>
+  )
+}
 type Invoice = {
   invoice_number: string
   due_on: string
@@ -43,7 +52,7 @@ export function FinancePage() {
         <Panel title="Forecast · expected receipts and obligations">
           <CashFlowChart
             points={[f, month].map((r, i) => ({
-              month: i ? '30 days' : '7 days',
+              month: t(i ? '30 days' : '7 days'),
               income: r.expected_receipts_paise / 100,
               expenses: r.upcoming_obligations_paise / 100,
             }))}
@@ -51,20 +60,25 @@ export function FinancePage() {
         </Panel>
         <Panel title="Cash position">
           <div className="cash-summary">
-            <span>Available cash</span>
+            <span>{t('Available cash')}</span>
             <strong>{money(f.cash_balance_paise)}</strong>
             <div className="cash-equation">
               {[f, month].map((r, i) => (
                 <div key={i}>
-                  <b>{i ? 30 : 7} days</b>
+                  <b>{t(i ? 'Next 30 days' : 'Next 7 days')}</b>
                   <span>
-                    Due {money(r.upcoming_obligations_paise)} · Expected {money(r.expected_receipts_paise)}
+                    {t('Due')} {money(r.upcoming_obligations_paise)} · {t('Expected receipts')}{' '}
+                    {money(r.expected_receipts_paise)}
                   </span>
-                  <b>Closing {money(r.projected_closing_balance_paise)}</b>
+                  <b>
+                    {t('Projected balance')} {money(r.projected_closing_balance_paise)}
+                  </b>
                 </div>
               ))}
             </div>
-            <p>7-day shortage · {money(f.projected_shortage_paise)}</p>
+            <p>
+              {t('Projected shortfall')} · {money(f.projected_shortage_paise)}
+            </p>
           </div>
         </Panel>
       </div>
@@ -78,7 +92,7 @@ export function FinancePage() {
         path="/invoices"
         title="Invoices"
         filters={[['status', ['paid', 'unpaid', 'partially_paid', 'overdue']]]}
-        labels={['Invoice', 'Due', 'Status', 'Total', 'Paid', 'Balance']}
+        labels={['Invoice', 'Due', 'Status', 'Total', 'Paid', 'Balance', 'Action']}
         row={(r) => [
           r.invoice_number,
           r.due_on,
@@ -86,13 +100,20 @@ export function FinancePage() {
           money(r.total_paise),
           money(r.paid_paise),
           money(r.outstanding_paise),
+          r.outstanding_paise ? payment(r.invoice_number) : '—',
         ]}
       />
       <Records<Customer>
         path="/customers"
         title="Customers"
-        labels={['Customer', 'Language', 'Open invoices', 'Outstanding']}
-        row={(r) => [r.name, r.preferred_language, r.open_invoice_count, money(r.outstanding_paise)]}
+        labels={['Customer', 'Language', 'Open invoices', 'Outstanding', 'Action']}
+        row={(r) => [
+          r.name,
+          r.preferred_language,
+          r.open_invoice_count,
+          money(r.outstanding_paise),
+          r.outstanding_paise ? payment(r.name) : '—',
+        ]}
       />
       <AgentPanel agent="finance" />
     </div>

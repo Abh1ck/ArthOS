@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Panel, Status, EmptyState } from '../components/ui'
 import { cache, request, useApi, type Page } from '../services/api'
@@ -8,14 +9,23 @@ type Approval = {
   action_type: string
   status: string
   requested_at: string
-  action_payload: { preview?: string }
+  action_payload: {
+    preview?: string
+    number?: string
+    when?: string
+    channel?: string
+    interval_days?: number
+    limit?: number
+  }
 }
 export function ApprovalsPage() {
   const q = useApi<Page<Approval>>('/approvals?page_size=100')
   const decision = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: string }) => {
       await request('/approvals/' + id + '/decision', { decision })
-      await cache.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('/approvals') })
+      await cache.invalidateQueries({
+        predicate: (q) => /^\/(approvals|reminders)/.test(String(q.queryKey[0])),
+      })
     },
   })
   if (!q.data) return <Loading queries={[q]} />
@@ -37,8 +47,14 @@ export function ApprovalsPage() {
             {items.map((a) => (
               <div className="activity-row decision-row" key={a.id}>
                 <div>
-                  <strong>{a.action_type}</strong>
+                  <strong>{t(a.action_type)}</strong>
                   <p>{a.action_payload.preview || JSON.stringify(a.action_payload)}</p>
+                  {a.action_payload.when && (
+                    <p>
+                      {a.action_payload.number} · {a.action_payload.channel} · {a.action_payload.when} ·{' '}
+                      {a.action_payload.interval_days}d × {a.action_payload.limit}
+                    </p>
+                  )}
                   <small>{new Date(a.requested_at).toLocaleString()}</small>
                 </div>
                 <Status>{a.status}</Status>
@@ -51,7 +67,7 @@ export function ApprovalsPage() {
                         variant={v === 'approved' ? 'primary' : 'secondary'}
                         onClick={() => decision.mutate({ id: a.id, decision: v })}
                       >
-                        {v === 'approved' ? 'Approve' : 'Reject'}
+                        {v === 'approved' ? t('Approve') : t('Reject')}
                       </Button>
                     ))}
                   </div>

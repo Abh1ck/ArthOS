@@ -1,13 +1,22 @@
+import { Languages } from '../Languages'
+import { specialists } from '../specialists'
+import { useEffect } from 'react'
+import { motion, AnimatePresence } from 'motion/react'
+import { Brand, Mark } from './Marks'
+import { Avatar, Drawer } from './Owner'
+import { Floating } from './Munshi'
+import { useOwner, details, saveProfile, problem } from '../services/owner'
+import { toast } from 'sonner'
+import { prefer, t } from '../i18n'
 import { useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity,
+  PanelLeft,
   ArrowLeftRight,
   AudioLines,
   Bell,
   BriefcaseBusiness,
   ChartNoAxesCombined,
-  ChevronDown,
   CircleDollarSign,
   ClipboardCheck,
   FileBarChart,
@@ -24,7 +33,7 @@ import { useApi, type Me, type Page, logout } from '../services/api'
 
 const navigation = [
   { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-  { label: 'AI Assistant', path: '/assistant', icon: MessageSquareText },
+  { label: 'Munshi', path: '/assistant', icon: MessageSquareText },
   { label: 'Finance Manager', path: '/finance', icon: BriefcaseBusiness },
   { label: 'Payment Recovery', path: '/recovery', icon: CircleDollarSign },
   { label: 'Reconciliation', path: '/reconciliation', icon: FileCheck2 },
@@ -44,144 +53,159 @@ export function AppShell() {
   const navigate = useNavigate()
   const current = navigation.find((item) => item.path === location.pathname)
 
-  if (me.error || approvals.error)
+  const profile = useOwner()
+  const [drawer, show] = useState(false)
+  const [small, collapse] = useState(() => localStorage.getItem('rail') === 'small')
+  useEffect(() => {
+    if (profile.data) prefer(profile.data.language)
+  }, [profile.data])
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false)
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+  }, [])
+  if (me.error || approvals.error || (me.data?.user && profile.error))
     return (
-      <div className="auth-page">
-        <div role="alert">
-          Backend unavailable · {(me.error || approvals.error)?.message}
-          <button
-            className="button"
-            onClick={() => {
-              void me.refetch()
-              void approvals.refetch()
-            }}
-          >
-            Retry
-          </button>
-          <button className="button" onClick={logout}>
-            Sign out
-          </button>
-        </div>
+      <div role="alert">
+        {t('Please check the details and retry')}{' '}
+        <button
+          onClick={() => {
+            void me.refetch()
+            void profile.refetch()
+            void approvals.refetch()
+          }}
+        >
+          {t('Retry')}
+        </button>
+        <button onClick={logout}>{t('Sign out')}</button>
       </div>
     )
-  if (!me.data || !approvals.data) return <div className="auth-page">Connecting to demo ledger?</div>
-  const { merchant } = me.data
-  const pendingCount = approvals.data.total
+  if (!me.data || !approvals.data || (me.data.user && !profile.data))
+    return <div className="skeleton">{t('Loading…')}</div>
+  const owner = profile.data,
+    count = approvals.data.total
+  const title = current?.label || 'Settings'
+  const agent = specialists.findIndex((a) => location.pathname === '/' + a[0])
   return (
-    <div className="app-shell">
+    <div className={'app-shell ' + (small ? 'compact' : '')}>
       {menuOpen && (
-        <button
-          className="mobile-backdrop"
-          aria-label="Close navigation"
-          onClick={() => setMenuOpen(false)}
-        />
+        <button aria-label={t('Close')} className="mobile-backdrop" onClick={() => setMenuOpen(false)} />
       )}
-      <aside className={`sidebar ${menuOpen ? 'sidebar-open' : ''}`}>
-        <div className="brand">
-          <div className="brand-mark">
-            <Activity size={19} />
-          </div>
-          <div>
-            <strong>ArthOS</strong>
-            <small>FINANCIAL OPERATIONS</small>
-          </div>
+      <aside className={'sidebar ' + (menuOpen ? 'sidebar-open' : '')}>
+        <div className="row between">
+          <Brand />
+          <button
+            className="icon-button collapse"
+            aria-label={t('Menu')}
+            aria-expanded={!small}
+            onClick={() => {
+              localStorage.setItem('rail', small ? 'large' : 'small')
+              collapse(!small)
+            }}
+          >
+            <PanelLeft size={18} />
+          </button>
           <button
             className="icon-button mobile-close"
+            aria-label={t('Close')}
             onClick={() => setMenuOpen(false)}
-            aria-label="Close menu"
           >
-            <X size={18} />
+            <X />
           </button>
         </div>
-        <button className="merchant-switch" onClick={() => navigate('/settings')}>
-          <span className="merchant-avatar">{merchant.name.slice(0, 2).toUpperCase()}</span>
+        <button
+          className="merchant-switch"
+          onClick={() => {
+            setMenuOpen(false)
+            show(true)
+          }}
+        >
+          <span className="merchant-avatar">{me.data.merchant.name.slice(0, 2)}</span>
           <span className="merchant-details">
-            <strong>{merchant.name}</strong>
-            <small>Demo workspace</small>
+            <strong>{me.data.merchant.name}</strong>
+            <small>{t(owner?.demo ? 'Synthetic demo' : 'Business')}</small>
           </span>
-          <ChevronDown size={15} />
         </button>
-        <div className="sidebar-label">WORKSPACE</div>
-        <nav className="main-nav" aria-label="Main navigation">
-          {navigation.map(({ label, path, icon: Icon }) => (
-            <NavLink
-              key={path}
-              to={path}
-              onClick={() => setMenuOpen(false)}
-              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            >
-              <Icon size={17} strokeWidth={1.8} />
-              <span>{label}</span>
-              {label === 'Approvals' && pendingCount > 0 && <span className="nav-count">{pendingCount}</span>}
-            </NavLink>
-          ))}
+        <nav className="main-nav">
+          {[...navigation, { label: 'Settings', path: '/settings', icon: Settings }].map(
+            ({ label, path, icon: Icon }) => (
+              <NavLink
+                key={path}
+                to={path}
+                aria-label={t(label)}
+                title={t(label)}
+                className={({ isActive }) => 'nav-link ' + (isActive ? 'active' : '')}
+                onClick={() => setMenuOpen(false)}
+              >
+                <Icon size={18} />
+                <span>{t(label)}</span>
+                {path === '/approvals' && count > 0 && <span className="nav-count">{count}</span>}
+              </NavLink>
+            ),
+          )}
         </nav>
-        <div className="sidebar-bottom">
-          <div className="workspace-note">
-            <span className="online-dot" />
-            <span>
-              <strong>Demo mode</strong>
-              <small>API connected · synthetic</small>
-            </span>
-          </div>
-          <NavLink
-            to="/settings"
-            className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
-            onClick={() => setMenuOpen(false)}
-          >
-            <Settings size={17} />
-            <span>Settings</span>
-          </NavLink>
-          <div className="sidebar-footer">
-            <span>ArthOS preview</span>
-            <span>v0.1.0</span>
-          </div>
-        </div>
       </aside>
-      <main className="main-area">
+      <main className="main-area" inert={menuOpen}>
         <header className="topbar">
           <button
-            className="icon-button mobile-menu"
+            className="mobile-menu icon-button"
+            aria-label={t('Menu')}
             onClick={() => setMenuOpen(true)}
-            aria-label="Open menu"
           >
-            <Menu size={19} />
+            <Menu />
           </button>
           <div className="breadcrumb">
-            <span>Workspace</span>
-            <span>/</span>
-            <strong>{current?.label ?? 'Settings'}</strong>
+            {agent >= 0 ? <Mark index={agent} size={30} /> : t('Workspace')} / <strong>{t(title)}</strong>
           </div>
           <div className="topbar-actions">
-            <span className="demo-pill">
-              <span className="online-dot" />
-              Synthetic demo data
-            </span>
+            {owner?.demo && <span className="demo-pill">{t('Synthetic demo')}</span>}
+            {owner && (
+              <Languages
+                onChange={(language) =>
+                  void saveProfile({ ...details(owner), language }).catch((e) => toast.error(problem(e)))
+                }
+              />
+            )}
             <ThemeToggle />
-            <button
-              className="icon-button notification-button"
-              aria-label={`${pendingCount} pending approvals`}
-              onClick={() => navigate('/approvals')}
-            >
-              <Bell size={18} />
-              {pendingCount > 0 && <span className="notification-dot" />}
-            </button>
-            <button className="user-button" onClick={() => navigate('/settings')}>
-              <span className="user-avatar">{merchant.owner_name?.slice(0, 2).toUpperCase()}</span>
-              <ChevronDown size={14} />
-            </button>
+            {owner?.notify !== false && (
+              <button
+                className="icon-button notification-button"
+                aria-label={t('Approvals') + ' ' + count}
+                onClick={() => navigate('/approvals')}
+              >
+                <Bell size={19} />
+                {count > 0 && <i className="notification-dot" />}
+              </button>
+            )}
+            {owner && (
+              <button aria-label={t('Profile')} className="user-button" onClick={() => show(true)}>
+                <Avatar owner={owner} />
+              </button>
+            )}
           </div>
         </header>
-        <div className="page-container">
-          <Outlet />
-        </div>
+        <motion.div
+          className="page-container"
+          key={location.pathname}
+          initial={{ opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2 }}
+        >
+          <Outlet context={() => show(true)} />
+        </motion.div>
         <footer className="app-footer">
-          Synthetic records · 13 Dec 2026 · No transfers or external reminders.{' '}
+          {owner?.demo && t('Synthetic demo')} ·{' '}
           <button className="text-link" onClick={logout}>
-            Sign out
+            {t('Sign out')}
           </button>
         </footer>
       </main>
+      {owner && <Floating key={owner.email} owner={owner} profile={() => show(true)} />}
+      <AnimatePresence>
+        {drawer && owner && <Drawer owner={owner} close={() => show(false)} />}
+      </AnimatePresence>
     </div>
   )
 }

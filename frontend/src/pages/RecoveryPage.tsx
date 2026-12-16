@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -7,6 +8,8 @@ import type { Language } from '../types'
 import { PageHeader } from './shared'
 import { AgentPanel, Grid, Loading } from './workspace'
 
+import { Reminder } from '../components/Reminder'
+import { useLocale } from '../i18n'
 export type Recovery = {
   explanation: string
   priorities: {
@@ -28,7 +31,9 @@ export type Recovery = {
 export function RecoveryPage() {
   const q = useApi<Recovery>('/analysis/recovery')
   const [search, set] = useState('')
-  const [lang, language] = useState<Language>('English')
+  const preferred = useLocale((s) => s.language)
+  const [override, language] = useState<Language>()
+  const lang = override ?? preferred
   const draft = useMutation({
     mutationFn: (id: string) => chat('Draft reminder', lang, undefined, 'recovery', id),
   })
@@ -38,34 +43,36 @@ export function RecoveryPage() {
     <div className="page-stack">
       <PageHeader eyebrow="PAYMENT RECOVERY" title="Bring dues back in view." subtitle={q.data.explanation} />
       <div className="synthetic-note">
-        Draft only · Requires human review · No messages, calls or payment posting
+        {t('Draft only · Requires human review · No messages, calls or payment posting')}
       </div>
       {draft.error && <p role="alert">{draft.error.message}</p>}
       {draft.data && (
         <Panel title="Draft review">
           <p className="voice-response">{draft.data.answer}</p>
           <Link className="button button-secondary" to="/approvals">
-            Review approvals
+            {t('Review approvals')}
           </Link>
         </Panel>
       )}
+      <Reminder />
       <Panel title="Overdue customers · oldest first">
         <div className="filter-toolbar">
           <label className="search-field">
             <input
-              placeholder="Customer or invoice"
-              aria-label="Customer or invoice"
+              placeholder={t('Customer or invoice')}
+              aria-label={t('Customer or invoice')}
               onChange={(e) => set(e.target.value)}
             />
           </label>
           <select
             className="select-compact"
-            aria-label="Reminder language"
+            value={lang}
+            aria-label={t('Reminder language')}
             onChange={(e) => language(e.target.value as Language)}
           >
-            <option>English</option>
-            <option>Hindi</option>
-            <option>Kannada</option>
+            <option value="English">{t('English')}</option>
+            <option value="Hindi">{t('Hindi')}</option>
+            <option value="Kannada">{t('Kannada')}</option>
           </select>
         </div>
         <Grid
@@ -79,7 +86,7 @@ export function RecoveryPage() {
               money(p.outstanding_paise),
               p.open_promise_count,
               <Button key="action" disabled={draft.isPending} onClick={() => draft.mutate(p.invoice_id)}>
-                {draft.isPending ? 'Preparing…' : 'Draft for approval'}
+                {draft.isPending ? 'Preparing…' : t('Draft for approval')}
               </Button>,
             ])}
         />

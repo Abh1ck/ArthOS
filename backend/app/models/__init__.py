@@ -1,6 +1,7 @@
 """SQLAlchemy domain models registered in the shared metadata."""
 
 from app.db.base import Base
+from app.models import workspace as workspace
 from app.models.business import (
     Customer,
     Merchant,

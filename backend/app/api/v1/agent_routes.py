@@ -36,7 +36,7 @@ def analysis(agent: Agent, actor: Actor, db: DB):
     if agent == "voice":
         return dict(languages=["English", "Hindi", "Kannada"])
     result = agents.AGENTS[agent](db, actor.merchant_id)
-    return dict(**result, explanation=agents.explain(agent, result, "English"))
+    return dict(**result, explanation=agents.explain(agent, result, actor.merchant.default_language))
 
 @router.get("/integrations")
 def integrations(actor: Actor, request: Request):

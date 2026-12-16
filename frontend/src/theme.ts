@@ -4,7 +4,8 @@ export type Theme = 'light' | 'dark'
 
 interface ThemeContextValue {
   theme: Theme
-  setTheme: (theme: Theme) => void
+  preference: Theme|'system'
+  setTheme: (theme: Theme|'system') => void
 }
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null)

@@ -1,5 +1,16 @@
 # Project progress
 
+## Submission preparation · 17 December 2026
+
+Reviewed the working tree, index and eight reachable commits for sensitive paths and credential patterns. Updated README, backend setup, architecture, schema, REST, agents and demo notes. Selected seven existing QA captures and captured Finance and Recovery on an isolated synthetic database for assets/screenshots. The app source, dependencies, original fixture and persistent workspace stayed frozen. The two test suites passed (52 backend and 19 frontend), as did Oxlint, production build and fixed-date fixture reproduction. The prior 30-combination dashboard run remains the browser matrix of record. No fresh dependency installation or live provider verification was attempted. Next supply the submission destination and video if required.
+
+## Phase 8 · 16 December 2026
+
+From 44eb0e6, checked existing behavior and captured docs/qa/baseline.jpg. Added shared visual tokens, original public preview, six agent illustrations, three-language onboarding, real local accounts, profile drawer, Munshi and confirmation-gated payment and reminder workflows. Updated dashboard, financial views, settings and approvals. [Detailed file map and boundaries](docs/PHASE8.md) and [design decisions](docs/DESIGN_SYSTEM.md).
+
+The seed CLI initially counted empty workspace tables as fixture records. Scoped validation to fixture tables and retained checks for unexpected data during seeding. The final suite passed 52 backend and 19 frontend tests, build, lint, Alembic history and schema comparison. The original deterministic dataset digest is unchanged. Isolated Edge checked auth and avatar persistence, payment confirmation, recovery and dashboard breakpoints. Next finish the route-by-route localization audit and device checks listed in NEXT_STEPS.md.
+
+
 ## Phases 3–7 · December 14, 2026
 
 - Phase 3 implemented six tenant-scoped service workflows in app/services/agents.py and orchestrator.py. Confirmed Sharma's ₹8,000 gap, separate ₹15,000 potential and ₹7,000 conditional closing balance.

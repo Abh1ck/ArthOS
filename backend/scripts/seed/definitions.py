@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 from faker import Faker
 
 DATASET_VERSION = "arthos-synthetic-v1"
-ALEMBIC_HEAD = "437f4a77da22"
+ALEMBIC_HEAD = "81ad708cf100"
 BUSINESS_TIMEZONE = ZoneInfo("Asia/Kolkata")
 INR_CURRENCY = "INR"
 MERCHANT_NAMESPACE = UUID("f88a3a0c-50ea-40e2-90cf-612beea7b80f")

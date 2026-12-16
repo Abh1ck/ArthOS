@@ -1,3 +1,5 @@
+import { useOwner } from '../services/owner'
+import { t } from '../i18n'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowDownToLine, ArrowRight, CircleAlert, FileImage } from 'lucide-react'
@@ -19,6 +21,7 @@ export function DashboardPage() {
           ? 'period_start=2026-09-15'
           : ''
   const finance = useApi<Summary>('/financial-summary?as_of=2026-12-13&' + range)
+  const owner = useOwner()
   const me = useApi<Me>('/me')
   const overview = useApi<{
     history: { month: string; income: number; expenses: number }[]
@@ -50,6 +53,7 @@ export function DashboardPage() {
   }))
   const points = overview.data.history.map((p) => ({
     ...p,
+    month: t(p.month),
     income: p.income / 100,
     expenses: p.expenses / 100,
   }))
@@ -58,34 +62,55 @@ export function DashboardPage() {
     <div className="page-stack">
       <div className="page-heading">
         <div>
-          <div className="eyebrow">SUNDAY, 13 DECEMBER 2026</div>
-          <h1>Good morning, {ownerFirstName}</h1>
-          <p>Here’s the financial pulse of your business today.</p>
+          <div className="eyebrow">13 · 12 · 2026</div>
+          <h1>
+            {t('Welcome')}, {ownerFirstName}
+          </h1>
+          <p>{t('Your business at a glance')}</p>
         </div>
         <div className="heading-actions">
           <select
             className="select-compact"
-            aria-label="Reporting period"
+            aria-label={t('Reporting period')}
             value={period}
             onChange={(event) => setPeriod(event.target.value)}
           >
-            <option>Last 30 days</option>
-            <option>December 2026</option>
-            <option>November 2026</option>
-            <option>Last 90 days</option>
+            <option value="Last 30 days">{t('Last 30 days')}</option>
+            <option value="December 2026">{t('December 2026')}</option>
+            <option value="November 2026">{t('November 2026')}</option>
+            <option value="Last 90 days">{t('Last 90 days')}</option>
           </select>
           <Link to="/reports" className="button button-secondary">
-            <ArrowDownToLine size={15} /> Reports
+            <ArrowDownToLine size={15} /> {t('Reports')}
           </Link>
         </div>
       </div>
-      <div className="synthetic-note">
-        <span className="online-dot" /> Synthetic merchant data · Demo scenario · Figures are illustrative
-      </div>
+      <section className="outlook" aria-label={t('Next 7 days')}>
+        <div>
+          <small>
+            {t('Next 7 days')} · {t(owner.data?.demo ? 'Synthetic demo' : 'Preview')}
+          </small>
+          <h2>{t(summary.projected_shortage_paise ? 'Projected shortfall' : 'Projected balance')}</h2>
+          <strong>
+            {money(summary.projected_shortage_paise || summary.projected_closing_balance_paise)}
+          </strong>
+        </div>
+        <div>
+          <span>{t('Expected receipts')}</span>
+          <b>{money(summary.expected_receipts_paise)}</b>
+        </div>
+        <div>
+          <span>{t('Upcoming obligations')}</span>
+          <b>{money(summary.upcoming_obligations_paise)}</b>
+        </div>
+        <Link to="/finance">
+          {t('View forecast')} <ArrowRight size={16} />
+        </Link>
+      </section>
       <div className="metric-grid">
         <Metric label="Invoice revenue" value={money(summary.revenue_paise)} note={period} />
         <Metric label="Net profit" value={money(summary.net_operating_profit_paise)} note={period} />
-        <Metric label="Cash balance" value={money(summary.cash_balance_paise)} note="demo scenario" />
+        <Metric label="Cash balance" value={money(summary.cash_balance_paise)} note={t('Available cash')} />
         <Metric
           label="Outstanding dues"
           value={money(summary.receivables_paise)}
@@ -99,38 +124,46 @@ export function DashboardPage() {
           action={
             <select
               className="select-compact"
-              aria-label="Cash flow period"
+              aria-label={t('Cash flow period')}
               value={cashMonths}
               onChange={(event) => setCashMonths(Number(event.target.value) as 3 | 6)}
             >
-              <option value={6}>Full history</option>
-              <option value={3}>Last 3 months</option>
+              <option value={6}>{t('Full history')}</option>
+              <option value={3}>{t('Last 3 months')}</option>
             </select>
           }
         >
           <div className="chart-legend">
             <span>
               <i className="legend-green" />
-              Invoice receipts
+              {t('Invoice receipts')}
             </span>
             <span>
               <i className="legend-gray" />
-              Expenses and bills
+              {t('Expenses and bills')}
             </span>
-            <span className="chart-caption">Monthly · INR</span>
+            <span className="chart-caption">{t('Monthly · INR')}</span>
           </div>
-          <CashFlowChart points={points} months={cashMonths} />
+          {points.length ? (
+            <CashFlowChart points={points} months={cashMonths} />
+          ) : (
+            <p className="pad">{t('No matching records')}</p>
+          )}
         </Panel>
         <Panel
           title="Payment mix"
           action={
             <Link className="text-link" to="/transactions">
-              View ledger <ArrowRight size={13} />
+              {t('View ledger')} <ArrowRight size={13} />
             </Link>
           }
         >
-          <PaymentMixChart payments={mix} />
-          <div className="mix-footnote">Successful invoice allocations · by transaction method</div>
+          {mix.length ? (
+            <PaymentMixChart payments={mix} />
+          ) : (
+            <p className="pad">{t('No matching records')}</p>
+          )}
+          <div className="mix-footnote">{t('Successful invoice allocations · by transaction method')}</div>
         </Panel>
       </div>
       <div className="dashboard-lower-grid">
@@ -138,28 +171,28 @@ export function DashboardPage() {
           title="Recent transactions"
           action={
             <Link className="text-link" to="/transactions">
-              All transactions <ArrowRight size={13} />
+              {t('All transactions')} <ArrowRight size={13} />
             </Link>
           }
         >
-          <div className="table-scroll">
+          <div className="table-scroll" role="region" tabIndex={0} aria-label={t('Recent transactions')}>
             <table>
               <thead>
                 <tr>
-                  <th>Direction</th>
-                  <th>Reference</th>
-                  <th>Method</th>
-                  <th>Date</th>
-                  <th className="align-right">Amount</th>
-                  <th>Status</th>
+                  <th>{t('Direction')}</th>
+                  <th>{t('Reference')}</th>
+                  <th>{t('Method')}</th>
+                  <th>{t('Date')}</th>
+                  <th className="align-right">{t('Amount')}</th>
+                  <th>{t('Status')}</th>
                 </tr>
               </thead>
               <tbody>
                 {ledger.data.items.map((p) => (
                   <tr key={p.id}>
-                    <td>{p.direction}</td>
+                    <td>{t(p.direction)}</td>
                     <td>{p.provider_reference || '—'}</td>
-                    <td>{p.method}</td>
+                    <td>{t(p.method)}</td>
                     <td>{p.occurred_at.slice(0, 10)}</td>
                     <td className="align-right">{money(p.amount_paise)}</td>
                     <td>
@@ -175,7 +208,7 @@ export function DashboardPage() {
           title="Needs your attention"
           action={
             <Link className="text-link" to="/approvals">
-              Review all <ArrowRight size={13} />
+              {t('Review all')} <ArrowRight size={13} />
             </Link>
           }
         >
@@ -185,10 +218,12 @@ export function DashboardPage() {
                 <CircleAlert size={16} />
               </span>
               <div>
-                <strong>Seven-day forecast</strong>
-                <p>{money(summary.projected_shortage_paise)} projected shortfall in this scenario</p>
+                <strong>{t('Seven-day forecast')}</strong>
+                <p>
+                  {money(summary.projected_shortage_paise)} {t('projected shortfall in this scenario')}
+                </p>
                 <Link to="/finance">
-                  View forecast <ArrowRight size={12} />
+                  {t('View forecast')} <ArrowRight size={12} />
                 </Link>
               </div>
             </div>
@@ -197,10 +232,12 @@ export function DashboardPage() {
                 <CircleDollarSignSmall />
               </span>
               <div>
-                <strong>Recovery opportunity</strong>
-                <p>{money(summary.potential_recovery_paise)} potential · uncertain</p>
+                <strong>{t('Recovery opportunity')}</strong>
+                <p>
+                  {money(summary.potential_recovery_paise)} {t('potential · uncertain')}
+                </p>
                 <Link to="/recovery">
-                  Review priorities <ArrowRight size={12} />
+                  {t('Review priorities')} <ArrowRight size={12} />
                 </Link>
               </div>
             </div>
@@ -210,12 +247,13 @@ export function DashboardPage() {
               </span>
               <div>
                 <strong>
-                  {settlementExceptions.length} settlement{' '}
-                  {settlementExceptions.length === 1 ? 'needs' : 'need'} review
+                  {settlementExceptions.length} {t('Settlements to review')}
                 </strong>
-                <p>{money(reconciliation.data.discrepancy_paise)} variance</p>
+                <p>
+                  {money(reconciliation.data.discrepancy_paise)} {t('Variance')}
+                </p>
                 <Link to="/reconciliation">
-                  Open reconciliation <ArrowRight size={12} />
+                  {t('Open reconciliation')} <ArrowRight size={12} />
                 </Link>
               </div>
             </div>
@@ -226,7 +264,7 @@ export function DashboardPage() {
         title="Your AI team"
         action={
           <Link to="/assistant" className="text-link">
-            Ask ArthOS <ArrowRight size={13} />
+            {t('Ask Munshi')} <ArrowRight size={13} />
           </Link>
         }
       >

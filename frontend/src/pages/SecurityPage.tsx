@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Panel } from '../components/ui'
 import { money, request, useApi } from '../services/api'
@@ -44,26 +45,27 @@ export function SecurityPage() {
           }}
         >
           <label className="field-label">
-            Reference
+            {t('Reference')}
             <input required name="ref" maxLength={160} />
           </label>
           <label className="field-label">
-            Amount ₹<input required name="amount" type="number" step=".01" min=".01" />
+            {t('Amount ₹')}
+            <input required name="amount" type="number" step=".01" min=".01" />
           </label>
           <label className="field-label">
-            Date
+            {t('Date')}
             <input type="date" name="date" />
           </label>
           <label className="field-label">
-            Claimed status
+            {t('Claimed status')}
             <input name="status" maxLength={50} />
           </label>
-          <Button disabled={check.isPending}>Check claim</Button>
+          <Button disabled={check.isPending}>{t('Check claim')}</Button>
         </form>
         <label className="field-label">
           {configured
-            ? 'Send a synthetic JPEG or PNG to Gemini for extraction · 2 MB maximum'
-            : 'Image extraction unavailable · configure Gemini or enter manually'}
+            ? t('Send a synthetic JPEG or PNG to Gemini for extraction · 2 MB maximum')
+            : t('Image extraction unavailable · configure Gemini or enter manually')}
           <input
             type="file"
             disabled={!configured || check.isPending}
@@ -74,11 +76,11 @@ export function SecurityPage() {
             }}
           />
         </label>
-        {check.isPending && <p>Checking…</p>}
+        {check.isPending && <p>{t('Checking…')}</p>}
         {check.error && <p role="alert">{check.error.message}</p>}
         {check.data && <Findings result={check.data} />}
       </Panel>
-      <Panel title={'Receipt metadata · ' + q.data.summary.open_alert_count + ' open alerts'}>
+      <Panel title={t('Open alerts') + ' · ' + q.data.summary.open_alert_count}>
         <Grid
           labels={['Reference', 'Claim', 'Comparison', 'Reuse', 'Action']}
           rows={q.data.receipts.map((r) => [
@@ -93,7 +95,7 @@ export function SecurityPage() {
                 check.mutate({ reference: r.extracted_reference, amount_paise: r.extracted_amount_paise })
               }
             >
-              Analyze
+              {t('Analyze')}
             </Button>,
           ])}
         />

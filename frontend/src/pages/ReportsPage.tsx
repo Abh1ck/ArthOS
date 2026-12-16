@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Panel, Button } from '../components/ui'
 import { request, useApi, type Run } from '../services/api'
@@ -23,7 +24,7 @@ export function ReportsPage() {
         subtitle="Download the synthetic ledger or run a fresh financial analysis."
         actions={
           <Button disabled={csv.isPending} onClick={() => csv.mutate()}>
-            Download transactions CSV
+            {t('Download transactions CSV')}
           </Button>
         }
       />

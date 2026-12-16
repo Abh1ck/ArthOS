@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format, isAfter, isToday, isYesterday, subDays } from 'date-fns'
 import { toast } from 'sonner'
@@ -63,11 +64,15 @@ function groupByDate(conversations: Conversation[]) {
   return [...groups].filter(([, items]) => items.length > 0)
 }
 
+import { chooseThread, thread, command } from '../services/munshi'
+import { useLocale } from '../i18n'
 export function AssistantPage() {
   const [input, setInput] = useState('')
   const [language, setLanguage] = useState<Language>()
-  const [mode, setMode] = useState('Synthetic demo')
-  const [activeConversationId, setActiveConversation] = useState<string>()
+  const [mode, setMode] = useState('Ready')
+  const activeConversationId = thread((s) => s.id),
+    setActiveConversation = chooseThread,
+    preferred = useLocale((s) => s.language)
   const end = useRef<HTMLDivElement>(null)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [search, setSearch] = useState('')
@@ -102,13 +107,14 @@ export function AssistantPage() {
     setActiveConversation(undefined)
     setInput('')
     setHistoryOpen(false)
-    setMode('Synthetic demo')
+    setMode('Ready')
   }
   const submit = async (prompt = input) => {
     if (!prompt.trim() || submitting) return
     setSubmitting(true)
     try {
-      const reply = await chat(prompt, language, activeConversationId)
+      if (command(prompt)) return
+      const reply = await chat(prompt, language ?? preferred, activeConversationId)
       setActiveConversation(reply.conversation_id)
       setMode(reply.mode)
       setInput('')
@@ -140,7 +146,7 @@ export function AssistantPage() {
     try {
       await renameConversation(id, renameValue)
       setRenamingId(null)
-      toast.success('Conversation renamed in the demo database')
+      toast.success(t('Saved'))
     } catch (error) {
       toast.error(`Conversation could not be renamed: ${messageForError(error)}`)
     }
@@ -151,7 +157,7 @@ export function AssistantPage() {
     try {
       await deleteConversation(deletingId)
       setDeletingId(null)
-      toast.success('Conversation archived in the demo database')
+      toast.success(t('Saved'))
     } catch (error) {
       toast.error(`Conversation could not be deleted: ${messageForError(error)}`)
     }
@@ -166,15 +172,19 @@ export function AssistantPage() {
         <>
           <button
             className="assistant-history-backdrop"
-            aria-label="Close conversation history"
+            aria-label={t('Close conversation history')}
             onClick={() => setHistoryOpen(false)}
           />
-          <aside className="assistant-history" id="conversation-history" aria-label="Conversation history">
+          <aside
+            className="assistant-history"
+            id="conversation-history"
+            aria-label={t('Conversation history')}
+          >
             <div className="assistant-history-header">
-              <strong>Conversations</strong>
+              <strong>{t('Conversations')}</strong>
               <button
                 className="icon-button history-close"
-                aria-label="Close conversation history"
+                aria-label={t('Close conversation history')}
                 onClick={() => setHistoryOpen(false)}
               >
                 <X size={16} />
@@ -185,29 +195,26 @@ export function AssistantPage() {
               variant="secondary"
               onClick={() => void startConversation()}
             >
-              <Plus size={14} /> New conversation
+              <Plus size={14} /> {t('New conversation')}
             </Button>
             <label className="history-search">
               <Search size={14} />
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search conversations"
-                aria-label="Search conversations"
+                placeholder={t('Search conversations')}
+                aria-label={t('Search conversations')}
               />
             </label>
             <div className="assistant-history-list">
               {loadingHistory ? (
-                <EmptyState
-                  title="Loading history"
-                  detail="Reading saved demo conversations from the demo database."
-                />
+                <EmptyState title="Loading history" detail="Loading…" />
               ) : historyError ? (
                 <EmptyState title="History is unavailable" detail={historyError} />
               ) : conversationGroups.length ? (
                 conversationGroups.map(([label, items]) => (
                   <section className="history-group" key={label}>
-                    <h3>{label}</h3>
+                    <h3>{t(label)}</h3>
                     {items.map((conversation) => (
                       <article
                         className={`history-item ${conversation.id === activeConversationId ? 'selected' : ''}`}
@@ -223,21 +230,21 @@ export function AssistantPage() {
                           >
                             <input
                               autoFocus
-                              aria-label="Conversation title"
+                              aria-label={t('Conversation title')}
                               value={renameValue}
                               onChange={(event) => setRenameValue(event.target.value)}
                             />
                             <button
                               className="history-action"
                               type="submit"
-                              aria-label="Save conversation title"
+                              aria-label={t('Save conversation title')}
                             >
                               <Check size={14} />
                             </button>
                             <button
                               className="history-action"
                               type="button"
-                              aria-label="Cancel rename"
+                              aria-label={t('Cancel rename')}
                               onClick={() => setRenamingId(null)}
                             >
                               <X size={14} />
@@ -281,17 +288,11 @@ export function AssistantPage() {
               ) : (
                 <EmptyState
                   title={search.trim() ? 'No conversations found' : 'No saved conversations'}
-                  detail={
-                    search.trim()
-                      ? 'Try another phrase or clear your search.'
-                      : 'Start a demo conversation to see it saved here.'
-                  }
+                  detail={search.trim() ? 'Try another phrase or clear your search.' : 'New conversation'}
                 />
               )}
             </div>
-            <p className="history-disclaimer">
-              Synthetic demo messages are stored only in the demo database.
-            </p>
+            <p className="history-disclaimer">{t('History')}</p>
           </aside>
         </>
       )}
@@ -299,8 +300,8 @@ export function AssistantPage() {
         <div className="assistant-toolbar">
           <div>
             <span className="assistant-state" />
-            <span>ArthOS Assistant</span>
-            <span className="preview-tag">{submitting ? 'Running agents…' : mode}</span>
+            <span>Munshi</span>
+            <span className="preview-tag">{t(submitting ? 'Processing' : mode)}</span>
           </div>
           <div className="assistant-toolbar-actions">
             <button
@@ -309,14 +310,14 @@ export function AssistantPage() {
               aria-controls={historyOpen ? 'conversation-history' : undefined}
               onClick={() => setHistoryOpen((open) => !open)}
             >
-              History <Clock3 size={13} />
+              {t('History')} <Clock3 size={13} />
             </button>
             <button
               className="button button-secondary"
-              aria-label="New conversation"
+              aria-label={t('New conversation')}
               onClick={() => void startConversation()}
             >
-              New conversation <Plus size={14} />
+              {t('New conversation')} <Plus size={14} />
             </button>
           </div>
         </div>
@@ -326,13 +327,15 @@ export function AssistantPage() {
               <div className="assistant-symbol">
                 <Sparkles size={22} />
               </div>
-              <div className="eyebrow">YOUR FINANCIAL EMPLOYEE</div>
-              <h1>Good morning, {me.data?.merchant.owner_name?.trim().split(/\s+/)[0] || 'there'}.</h1>
-              <p>What would you like to understand about your business today?</p>
+              <div className="eyebrow">Munshi</div>
+              <h1>
+                {t('Welcome')}, {me.data?.merchant.owner_name?.trim().split(/\s+/)[0] || 'there'}.
+              </h1>
+              <p>{t('Hello! What would you like to do for your business today?')}</p>
               <div className="prompt-grid">
                 {suggestedPrompts.map((prompt) => (
-                  <button key={prompt} onClick={() => void submit(prompt)}>
-                    {prompt}
+                  <button key={prompt} onClick={() => void submit(t(prompt))}>
+                    {t(prompt)}
                     <ArrowRight size={14} />
                   </button>
                 ))}
@@ -343,22 +346,20 @@ export function AssistantPage() {
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
                   <span className="chat-avatar">
-                    {message.role === 'assistant' ? <Sparkles size={15} /> : 'You'}
+                    {message.role === 'assistant' ? <Sparkles size={15} /> : t('You')}
                   </span>
                   <div>
-                    <span className="chat-role">
-                      {message.role === 'assistant' ? 'ArthOS · Synthetic' : 'You'}
-                    </span>
+                    <span className="chat-role">{message.role === 'assistant' ? 'Munshi' : t('You')}</span>
                     <p>{message.content}</p>
                     {message.role === 'assistant' && message.id === lastAssistantMessageId && (
                       <>
                         <div className="assistant-approval-card">
                           <div>
-                            <strong>Human review required</strong>
-                            <p>Choose an overdue invoice to prepare an unsent reminder.</p>
+                            <strong>{t('Human review required')}</strong>
+                            <p>{t('Choose an overdue invoice to prepare an unsent reminder.')}</p>
                           </div>
                           <Link className="button button-secondary" to="/recovery">
-                            Draft reminder
+                            {t('Draft reminder')}
                           </Link>
                         </div>
                       </>
@@ -372,10 +373,10 @@ export function AssistantPage() {
           <div className="assistant-composer-wrap">
             <div className="assistant-capabilities">
               <Link to="/reports">
-                <Clock3 size={13} /> {activity.data?.length ?? 0} recent agent runs
+                <Clock3 size={13} /> {activity.data?.length ?? 0} {t('Recent agent activity')}
               </Link>
-              <span>{submitting ? 'Analyzing…' : mode}</span>
-              {historyError && <button onClick={() => void history.refetch()}>Retry history</button>}
+              <span>{t(submitting ? 'Processing' : mode)}</span>
+              {historyError && <button onClick={() => void history.refetch()}>{t('Retry history')}</button>}
             </div>
             <div className="assistant-composer">
               <textarea
@@ -388,36 +389,36 @@ export function AssistantPage() {
                     void submit()
                   }
                 }}
-                placeholder="Ask anything about your finances..."
+                placeholder={t('Ask anything about your finances...')}
                 rows={2}
-                aria-label="Message ArthOS"
+                aria-label={t('Message Munshi')}
               />
               <div className="composer-controls">
                 <div>
-                  <Link to="/security" className="icon-button" aria-label="Analyze receipt">
+                  <Link to="/security" className="icon-button" aria-label={t('Analyze receipt')}>
                     <Paperclip size={17} />
                   </Link>
-                  <Link className="icon-button" to="/voice" aria-label="Voice input">
+                  <Link className="icon-button" to="/voice" aria-label={t('Voice input')}>
                     <Mic size={17} />
                   </Link>
                   <span className="language-control">
                     <Languages size={14} />
                     <select
-                      aria-label="Assistant language"
+                      aria-label={t('Assistant language')}
                       value={language ?? ''}
                       onChange={(e) => setLanguage((e.target.value || undefined) as Language | undefined)}
                     >
-                      <option value="">Auto</option>
-                      <option>English</option>
-                      <option>Hindi</option>
-                      <option>Kannada</option>
+                      <option value="">{t('Auto')}</option>
+                      <option value="English">{t('English')}</option>
+                      <option value="Hindi">{t('Hindi')}</option>
+                      <option value="Kannada">{t('Kannada')}</option>
                     </select>
                   </span>
                 </div>
                 <button
                   className="send-button"
                   onClick={() => void submit()}
-                  aria-label="Send message"
+                  aria-label={t('Send message')}
                   disabled={!input.trim() || submitting}
                 >
                   <Send size={16} />
@@ -425,8 +426,7 @@ export function AssistantPage() {
               </div>
             </div>
             <div className="composer-disclaimer">
-              Saved in the demo database. Configured Gemini may process questions. Avoid sensitive
-              information.
+              {t('Configured Gemini may process questions. Avoid sensitive information.')}
             </div>
           </div>
         </div>
@@ -440,15 +440,15 @@ export function AssistantPage() {
             aria-labelledby="delete-conversation-title"
             onClick={(event) => event.stopPropagation()}
           >
-            <div className="eyebrow">DEMO HISTORY</div>
-            <h2 id="delete-conversation-title">Archive this conversation?</h2>
-            <p>{deletingConversation.title} and its messages will be archived in the demo database.</p>
+            <div className="eyebrow">{t('History')}</div>
+            <h2 id="delete-conversation-title">{t('Archive this conversation?')}</h2>
+            <p>{deletingConversation.title}</p>
             <div className="dialog-actions">
               <Button variant="secondary" onClick={() => setDeletingId(null)}>
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button variant="danger" onClick={() => void confirmArchive()}>
-                Archive conversation
+                {t('Archive conversation')}
               </Button>
             </div>
           </section>

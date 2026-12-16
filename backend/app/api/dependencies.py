@@ -38,6 +38,17 @@ def get_current_actor(
 ) -> AuthenticatedActor:
     if credentials is None or credentials.scheme.lower() != "bearer":
         raise _unauthorized()
+    if credentials.credentials.startswith("owner_"):
+        from hashlib import sha256
+        from app.db.base import utc_now
+        from app.models.workspace import sessions
+        pair = session.execute(select(User, Merchant).join(Merchant, User.merchant_id==Merchant.id)
+            .join(sessions, sessions.c.user_id==User.id).where(
+                sessions.c.digest==sha256(credentials.credentials.encode()).hexdigest(),
+                sessions.c.expires>utc_now(), User.is_active, Merchant.is_active)).first()
+        if pair is None:
+            raise _unauthorized()
+        return AuthenticatedActor(user=pair[0],merchant=pair[1])
     token_manager: DemoTokenManager | None = request.app.state.demo_token_manager
     if token_manager is None:
         raise _unauthorized()

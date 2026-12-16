@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Metric, Panel } from '../components/ui'
 import { request, useApi, money } from '../services/api'
@@ -27,29 +28,29 @@ export function Findings({ result: r }: { result: Evidence }) {
         {r.claim.reference} · {r.outcome.replaceAll('_', ' ')}
       </strong>
       <p>
-        Claim {money(r.claim.amount_paise)} {r.claim.claimed_date} {r.claim.claimed_status} ·{' '}
-        {r.existing_receipts.length} stored receipt(s) with this reference. Check for reuse.
+        {t('Claim')} {money(r.claim.amount_paise)} {r.claim.claimed_date} {r.claim.claimed_status} ·{' '}
+        {r.existing_receipts.length} {t('stored receipt(s) with this reference. Check for reuse.')}
       </p>
-      {r.candidates.map((t) => (
-        <p key={t.transaction_id}>
-          Ledger {money(t.amount_paise)} · {t.status} · {t.transaction_id}
+      {r.candidates.map((tx) => (
+        <p key={tx.transaction_id}>
+          {t('Ledger')} {money(tx.amount_paise)} · {t(tx.status)} · {tx.transaction_id}
         </p>
       ))}
       {r.allocations.map((a) => (
         <p key={a.invoice_id}>
-          Invoice {a.invoice_id} · {money(a.amount_paise)}
+          {t('Invoice')} {a.invoice_id} · {money(a.amount_paise)}
         </p>
       ))}
       {r.settlements.length ? (
         r.settlements.map((s) => (
           <p key={s.id}>
-            Settlement {s.id} · {s.status} · {money(s.amount_paise)}
+            {t('Settlement')} {s.id} · {s.status} · {money(s.amount_paise)}
           </p>
         ))
       ) : (
-        <p>No settlement evidence for this reference.</p>
+        <p>{t('No settlement evidence for this reference.')}</p>
       )}
-      <p>Demo ledger only. Never release goods on a screenshot alone.</p>
+      <p>{t('Demo ledger only. Never release goods on a screenshot alone.')}</p>
     </div>
   )
 }
@@ -105,7 +106,7 @@ export function ReconciliationPage() {
                 disabled={!r.provider_reference || check.isPending}
                 onClick={() => check.mutate(r)}
               >
-                {check.isPending ? 'Checking…' : 'Investigate'}
+                {check.isPending ? t('Checking…') : t('Investigate')}
               </Button>,
             ])}
         />

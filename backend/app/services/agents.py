@@ -121,8 +121,8 @@ def money(paise):
 def classify(question):
     q = question.lower()
     keywords = {
-        "finance": "cash shortage forecast profit revenue expense obligation balance week नकद नकदी कमी मुनाफ खर्च लाभ हफ्त ಹಣ ಕೊರತೆ ಲಾಭ ಖರ್ಚು ವಾರ ನಗದು",
-        "recovery": "recover overdue collect due remind promise invoice customer follow बकाया वसूली उधार चालान ಬಾಕಿ ವಸೂಲಿ ಜ್ಞಾಪನೆ",
+        "finance": "cash munafa munapha profit kharcha kitna shortage forecast profit revenue expense obligation balance week नकद नकदी कमी मुनाफ खर्च लाभ हफ्त ಹಣ ಕೊರತೆ ಲಾಭ ಖರ್ಚು ವಾರ ನಗದು",
+        "recovery": "recover baki bakaya udhaar paisa overdue collect due remind promise invoice customer follow बकाया वसूली उधार चालान ಬಾಕಿ ವಸೂಲಿ ಜ್ಞಾಪನೆ",
         "security": "verify security claim receipt fraud screenshot payment proof भुगतान रसीद धोखा ಪಾವತಿ ರಸೀದಿ ವಂಚನೆ",
         "reconciliation": "reconcil settle discrepancy मिलान निपटान सेटल ಹೊಂದಾಣಿಕೆ ಇತ್ಯರ್ಥ ಸೆಟಲ್",
         "growth": "growth margin product sales trend बिक्री उत्पाद बढ़ ಬೆಳವಣಿಗೆ ಮಾರಾಟ ಉತ್ಪನ್ನ",

@@ -12,6 +12,8 @@ from app.api.dependencies import (
     get_current_actor,
     get_transactional_session,
 )
+from app.api.v1.actions import router as actions_router
+from app.api.v1.accounts import router as accounts_router
 from app.api.v1.agent_routes import router as agent_router
 from app.api.v1.finance_routes import router as finance_router
 from app.api.v1.schemas import (
@@ -26,6 +28,8 @@ from app.core.config import Settings
 from app.models import Merchant, User
 
 router = APIRouter(prefix="/api/v1")
+router.include_router(actions_router)
+router.include_router(accounts_router)
 router.include_router(agent_router)
 router.include_router(finance_router)
 router.include_router(workflow_router)

@@ -11,6 +11,11 @@ try {
     & $python backend\scripts\prepare_demo.py
     if ($LASTEXITCODE -ne 0) { throw 'Unable to prepare local demo database.' }
     $env:ARTHOS_DATABASE_URL = 'sqlite:///./data/workspace.db'
+    Push-Location backend
+    try {
+        & $python -m alembic upgrade head
+        if ($LASTEXITCODE -ne 0) { throw 'Workspace migration failed.' }
+    } finally { Pop-Location }
     $api = Start-Process -FilePath $python -WorkingDirectory (Join-Path $PSScriptRoot 'backend') -ArgumentList '-m','uvicorn','app.main:app','--host','127.0.0.1','--port','8000' -WindowStyle Hidden -PassThru
     for ($attempt = 0; $attempt -lt 30; $attempt++) {
         if ($api.HasExited) { throw 'API exited. Check backend configuration and port 8000.' }

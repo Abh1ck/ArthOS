@@ -1,6 +1,17 @@
 # Design system
 
-## Direction
+## Phase 8 governing system
+
+Use frontend/src/premium.css after App.css and index.css. The earlier values below describe the original prototype only.
+
+- White surfaces on a #F5F7F5 canvas use #17211D text and #207651 actions. The forecast uses forest #123D32. In dark mode use #101715 for the canvas, #19221F for surfaces, #F3F7F4 for text and #74D7AA for accents. Support light, dark and system preferences.
+- Set Manrope at 15px with 1.55 line height and tabular numerals. Use locally bundled Noto Sans Devanagari and Kannada, normal tracking and space for multi-line labels. Use 13px supporting labels, 14px controls, 18px section headings and fluid 28–36px page titles.
+- Use 16px surface radii, 20px gaps, soft layered section shadows and a deeper overlay shadow. Reserve accent color for primary actions, selected navigation and the seven-day outlook. Keep warnings and approvals explicit in text.
+- The 222px rail collapses to 76px. At 820px and below it opens as a drawer. At narrow widths keep scrolling inside tables, stack cards and keep the bottom-right Munshi launcher clear of the composer. Preserve keyboard focus rings and respect reduced motion. Keep numbers and authoritative identifiers unchanged.
+- Public interactions use illustrative data and six original SVG marks. Authenticated figures come from the tenant API. Charts have supporting figures, responsive axes and textual context. Do not use animation to imply live delivery.
+- Design guidance used for tokens, composition and implementation included interface-design, design-token, typography-scale, spacing-system, layout-grid, responsive-design, color-expert, color-system, theming-system, dark-mode-design, visual-design-foundations, visual-hierarchy, ui-ux-pro-max, frontend-design, design-taste-frontend, landing-page-design, web-design-engineer, illustration-style, icon-system and data-visualization. Review references included critique-composition, design-token-audit and improve-ui. No external design integrations were enabled.
+
+## Historical prototype direction
 Premium, minimalist fintech SaaS. Use compact information-dense layouts, professional typography, thin borders, restrained shadows and generous alignment. Do not imitate uninspectable image references: both supplied files are empty. This implementation follows the text specification pending visual approval.
 
 ## Tokens

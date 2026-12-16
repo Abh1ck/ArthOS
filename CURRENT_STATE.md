@@ -1,4 +1,17 @@
-# Current state · 14 December 2026
+# Current state · 17 December 2026
+
+## Hackathon submission
+
+Application freeze in effect. The [submission README](README.md) and [reviewed screenshots](assets/screenshots/) document the local build. The submission pass changed documentation, screenshot assets and Git exclusions only. Verified 52 backend tests, 19 frontend tests, lint, production build and a fresh isolated fixture with the same fingerprint. No remote is configured. Supply the GitHub destination and, if required, a demo video URL. Preserve the unrelated untracked root file. No commit or push was performed.
+
+## Phase 8 · 16 December 2026
+
+Local redesign implemented from main 44eb0e6. New head 81ad708cf100 is applied only to workspace.db. No commit, push, backup recreation or seed reset. [Implementation and setup](docs/PHASE8.md) lists modified areas and provider boundaries. [Next steps](NEXT_STEPS.md) tracks remaining work.
+
+Build, lint, 19 frontend tests, 52 backend tests, Alembic history and workspace schema check passed. Read-only validation reproduced 71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002. Edge exercised sign-in, owner creation, profile, avatar persistence, two synthetic merchants, 30 dashboard combinations, payment confirmation, chat, Hindi input, recovery, simulated scheduling, cancellation and approval. Live Google, Gemini, physical speech and outbound delivery remain unverified or unavailable.
+
+## Historical checkpoint before Phase 8
+
 
 Phases 3–7 are integrated for the local synthetic hackathon demo on main. The master request superseded previous phase stops. No commit, push or deployment was made.
 

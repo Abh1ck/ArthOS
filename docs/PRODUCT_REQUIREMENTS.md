@@ -1,5 +1,7 @@
 # Product requirements — Phase 1
 
+> Historical design brief. See [the current implementation](../README.md) for submission scope, tested features and limitations.
+
 ## Product
 ArthOS is a proposed autonomous financial employee for Indian small businesses, built by Index Zero for the Paytm Build for India AI Hackathon. The current phase is a frontend prototype for winning a merchant's payment mix through better finance visibility and payment operations.
 

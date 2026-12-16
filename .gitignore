@@ -48,3 +48,34 @@ __pycache__/
 # Temporary receipt files
 backend/uploads/
 backend/tmp/
+
+# Local authentication, provider exports and private data
+.envrc
+*.env
+*.env.local
+*.env.bak
+.npmrc
+credentials.json
+client_secret*.json
+service-account*.json
+service_account*.json
+token.json
+tokens.json
+secrets/
+uploads/
+private/
+*.sql
+*.dump
+*.db3
+*.db3-*
+*.bak
+*.tmp
+*.temp
+*.tsbuildinfo
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+build/
+# Keep the reviewed gallery in assets/screenshots, separate from generated captures.
+/docs/qa/

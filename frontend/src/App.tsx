@@ -1,9 +1,12 @@
+import { useLocale } from './i18n'
+import { MotionConfig } from 'motion/react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { cache, useSession, logout } from './services/api'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import './App.css'
+import './premium.css'
 import { AppShell } from './components/Shell'
 import { ThemeProvider } from './ThemeProvider'
 import { useTheme } from './theme'
@@ -25,6 +28,10 @@ import {
 } from './pages'
 
 function AppRoutes() {
+  const { language } = useLocale()
+  useEffect(() => {
+    document.documentElement.lang = language === 'Hindi' ? 'hi' : language === 'Kannada' ? 'kn' : 'en'
+  }, [language])
   const { token, expires } = useSession()
   useEffect(() => {
     if (!token) return
@@ -35,11 +42,13 @@ function AppRoutes() {
 
   return (
     <BrowserRouter>
-      <Toaster position="bottom-right" richColors theme={theme} />
+      <Toaster position="top-center" richColors theme={theme} />
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/onboarding" element={<Navigate to="/login" replace />} />
+        <Route path="/onboarding" element={<Navigate to="/register" replace />} />
+        <Route path="/register" element={<LoginPage key="register" />} />
+        <Route path="/oauth/callback" element={<LoginPage key="callback" />} />
         <Route element={token ? <AppShell /> : <Navigate to="/login" replace />}>
           <Route path="/dashboard" element={<DashboardPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
@@ -64,7 +73,9 @@ export default function App() {
   return (
     <QueryClientProvider client={cache}>
       <ThemeProvider>
-        <AppRoutes />
+        <MotionConfig reducedMotion="user">
+          <AppRoutes />
+        </MotionConfig>
       </ThemeProvider>
     </QueryClientProvider>
   )

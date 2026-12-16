@@ -1,31 +1,40 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, it, expect, vi } from 'vitest'
+import { render, screen, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router-dom'
 import { VoicePage } from './VoicePage'
-
-const mediaDevicesDescriptor = Object.getOwnPropertyDescriptor(navigator, 'mediaDevices')
-
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
-  if (mediaDevicesDescriptor) Object.defineProperty(navigator, 'mediaDevices', mediaDevicesDescriptor)
-  else Reflect.deleteProperty(navigator, 'mediaDevices')
 })
-
-describe('voice assistant local microphone states', () => {
-  it('surfaces a denied microphone permission without claiming a recording started', async () => {
-    Object.defineProperty(navigator, 'mediaDevices', {
-      configurable: true,
-      value: { getUserMedia: vi.fn().mockRejectedValue(new DOMException('Denied', 'NotAllowedError')) },
-    })
-    vi.stubGlobal('MediaRecorder', class {})
-    render(<VoicePage />)
-
-    await userEvent.setup().click(screen.getAllByRole('button', { name: 'Request microphone access' })[0])
-
-    expect(await screen.findByText('Microphone permission was denied.')).toBeTruthy()
-    expect(screen.getByText(/Allow access in your browser settings to record locally/)).toBeTruthy()
-    expect(screen.queryByText('Recording locally in this browser. Nothing is uploaded.')).toBeNull()
-  })
+it('supports editable text when recognition is unavailable', async () => {
+  render(
+    <MemoryRouter>
+      <VoicePage />
+    </MemoryRouter>,
+  )
+  expect(screen.getByText(/speech unavailable/i)).toBeTruthy()
+  await userEvent.setup().type(screen.getByRole('textbox'), 'Cash')
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('Cash')
+})
+it('surfaces a microphone denial without fabricating a transcript', async () => {
+  vi.stubGlobal(
+    'SpeechRecognition',
+    class {
+      onerror!: (e: { error: string }) => void
+      start() {
+        this.onerror({ error: 'not-allowed' })
+      }
+      abort() {}
+    },
+  )
+  render(
+    <MemoryRouter>
+      <VoicePage />
+    </MemoryRouter>,
+  )
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Request microphone access' }))
+  expect(await screen.findByText('Microphone permission was denied.')).toBeTruthy()
+  expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('')
 })

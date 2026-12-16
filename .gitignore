@@ -44,3 +44,7 @@ __pycache__/
 *.sqlite3
 *.sqlite-*
 *.sqlite3-*
+
+# Temporary receipt files
+backend/uploads/
+backend/tmp/

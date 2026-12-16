@@ -1,29 +1,104 @@
-import { useEffect, useState } from 'react'
-import { toast } from 'sonner'
-import { FileImage, ShieldCheck, Upload } from 'lucide-react'
-import { Button, Panel, Status } from '../components/ui'
-import { useDemoStore } from '../store/useDemoStore'
+import { useMutation } from '@tanstack/react-query'
+import { Button, Panel } from '../components/ui'
+import { money, request, useApi } from '../services/api'
 import { PageHeader } from './shared'
-
+import { AgentPanel, Grid, Loading } from './workspace'
+import { Findings, type Evidence } from './ReconciliationPage'
+type Receipt = {
+  id: string
+  extracted_amount_paise: number
+  extracted_reference: string
+  repeated: boolean
+  review: { review_result: string }
+}
 export function SecurityPage() {
-  const [file, setFile] = useState<File | null>(null)
-  const [imageUrl, setImageUrl] = useState('')
-  const receipts = useDemoStore((state) => state.data.receipts)
-  const addReceiptForReview = useDemoStore((state) => state.addReceiptForReview)
-  const chooseFile = (selected?: File) => {
-    if (!selected) return
-    if (imageUrl) URL.revokeObjectURL(imageUrl)
-    setFile(selected)
-    setImageUrl(URL.createObjectURL(selected))
-  }
-  useEffect(() => () => {
-    if (imageUrl) URL.revokeObjectURL(imageUrl)
-  }, [imageUrl])
-  return <div className="page-stack">
-    <PageHeader eyebrow="PAYMENT SECURITY" title="Review receipts with care." subtitle="A safe place to preview evidence and flag items for human review." />
-    <div className="security-warning"><ShieldCheck size={18} /><div><strong>Receipt verification is not available in this frontend prototype.</strong><p>Uploaded files are previewed locally only. No authenticity checks, OCR or fraud detection are performed.</p></div></div>
-    <div className="dashboard-lower-grid security-grid"><Panel title="Receipt image upload"><label className="upload-zone"><input type="file" accept="image/*" onChange={(event) => chooseFile(event.target.files?.[0])} /><span className="upload-icon"><Upload size={19} /></span><strong>Choose a receipt image</strong><span>JPG, PNG or WebP · preview stays in this browser</span><span className="button button-secondary"><FileImage size={15} /> Browse files</span></label>{imageUrl && <div className="receipt-preview"><img src={imageUrl} alt="Selected receipt preview" /><div><strong>{file?.name}</strong><small>{file ? `${Math.round(file.size / 1024)} KB · Local preview` : 'Local preview'}</small><button className="table-action" onClick={() => { if (!file) return; addReceiptForReview(file.name); toast.success('Added to shared demo review history; not verified') }}>Add to review history</button></div></div>}</Panel>
-      <Panel title="Extracted information"><div className="not-verified"><ShieldCheck size={20} /><strong>Not verified</strong><span>Automated extraction is unavailable</span></div><div className="extraction-fields"><div><span>Merchant</span><b>—</b></div><div><span>Amount</span><b>—</b></div><div><span>Date</span><b>—</b></div><div><span>Reference</span><b>—</b></div><div><span>Verification state</span><b>Human review required</b></div></div><Button variant="secondary" onClick={() => toast.info('Verification controls are not connected in this demo')}>Mark for manual review</Button></Panel></div>
-    <Panel title="Receipt review history"><div className="table-scroll"><table><thead><tr><th>File</th><th>Added</th><th>Review status</th><th>Verification</th></tr></thead><tbody>{receipts.map((item) => <tr key={item.id}><td><strong>{item.filename}</strong></td><td>{item.addedAt}</td><td><Status>{item.status}</Status></td><td><span className="muted-text">{item.verification} · demo only</span></td></tr>)}</tbody></table></div></Panel>
-  </div>
+  const q = useApi<{ receipts: Receipt[]; summary: { open_alert_count: number } }>('/analysis/security')
+  const status = useApi<{ gemini: string }>('/integrations')
+  const check = useMutation({
+    mutationFn: async (body: File | object) => {
+      if (body instanceof File && body.size > 2000000) throw Error('Maximum image size is 2 MB')
+      return request<Evidence>(body instanceof File ? '/receipts/extract' : '/payments/lookup', body)
+    },
+  })
+  if (!q.data || !status.data) return <Loading queries={[q, status]} />
+  const configured = status.data.gemini === 'configured'
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="PAYMENT SECURITY"
+        title="Review receipts with care."
+        subtitle="All claims remain unverified. A screenshot or demo match is never bank confirmation."
+      />
+      <Panel title="Compare a claim">
+        <form
+          className="filter-toolbar"
+          onSubmit={(e) => {
+            e.preventDefault()
+            const f = new FormData(e.currentTarget)
+            check.mutate({
+              reference: f.get('ref'),
+              amount_paise: Math.round(Number(f.get('amount')) * 100),
+              claimed_date: f.get('date') || null,
+              claimed_status: f.get('status') || null,
+            })
+          }}
+        >
+          <label className="field-label">
+            Reference
+            <input required name="ref" maxLength={160} />
+          </label>
+          <label className="field-label">
+            Amount ₹<input required name="amount" type="number" step=".01" min=".01" />
+          </label>
+          <label className="field-label">
+            Date
+            <input type="date" name="date" />
+          </label>
+          <label className="field-label">
+            Claimed status
+            <input name="status" maxLength={50} />
+          </label>
+          <Button disabled={check.isPending}>Check claim</Button>
+        </form>
+        <label className="field-label">
+          {configured
+            ? 'Send a synthetic JPEG or PNG to Gemini for extraction · 2 MB maximum'
+            : 'Image extraction unavailable · configure Gemini or enter manually'}
+          <input
+            type="file"
+            disabled={!configured || check.isPending}
+            accept="image/jpeg,image/png"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) check.mutate(file)
+            }}
+          />
+        </label>
+        {check.isPending && <p>Checking…</p>}
+        {check.error && <p role="alert">{check.error.message}</p>}
+        {check.data && <Findings result={check.data} />}
+      </Panel>
+      <Panel title={'Receipt metadata · ' + q.data.summary.open_alert_count + ' open alerts'}>
+        <Grid
+          labels={['Reference', 'Claim', 'Comparison', 'Reuse', 'Action']}
+          rows={q.data.receipts.map((r) => [
+            r.extracted_reference || r.id,
+            money(r.extracted_amount_paise),
+            r.review.review_result.replaceAll('_', ' '),
+            r.repeated ? 'Repeated' : '—',
+            <Button
+              key="action"
+              disabled={!r.extracted_reference || check.isPending}
+              onClick={() =>
+                check.mutate({ reference: r.extracted_reference, amount_paise: r.extracted_amount_paise })
+              }
+            >
+              Analyze
+            </Button>,
+          ])}
+        />
+      </Panel>
+      <AgentPanel agent="security" />
+    </div>
+  )
 }

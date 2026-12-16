@@ -1,5 +1,17 @@
 # Project progress
 
+## Phases 3–7 · December 14, 2026
+
+- Phase 3 implemented six tenant-scoped service workflows in app/services/agents.py and orchestrator.py. Confirmed Sharma's ₹8,000 gap, separate ₹15,000 potential and ₹7,000 conditional closing balance.
+- Phase 4 added authenticated single and combined execution, conversation persistence, activity, savepoints, audit and agent-requested human approvals. app/mcp_server.py exposes 20 stdio tools through the authenticated REST API.
+- Phase 5 added providers.py, validated Gemini routing and recommendation templates, a demo payment lookup and optional receipt extraction. Real Gemini is untested. External transactions and messaging are unavailable.
+- Phase 6 integrated frontend/src/services/api.ts, React routes, shared workspace controls, TanStack Query and speech APIs. Start-ArthOS.ps1 uses an ignored persistent workspace copy. The source seed is unchanged.
+- Phase 7 added tests/test_agents.py and scripts/demo_smoke.py and updated frontend integration tests. An initial missing-secret test inherited the local .env. Runtime loading now happens in get_settings. The rerun passed all 50 backend tests, including 46 original tests, and 15 frontend tests. Build, lint, Alembic history and drift, pip check, compileall and read-only seed validation passed.
+- Headless Edge signed in, checked the forecast, drafted and approved a reminder, investigated the ₹2,500 variance, compared the ₹4,999 claim, ran growth, asked a Hindi text question via the voice page, checked history and switched to Gupta Fashion Store. All write checks used isolated databases. Physical speech and live Gemini remain manual checks.
+- Next follow docs/DEMO_GUIDE.md on the presentation device. See CURRENT_STATE.md and KNOWN_ISSUES.md for limits and environment details.
+
+## Historical notes through Phase 2
+
 ## Phase 0 — workspace inspection and documentation
 - Inspected the existing Vite frontend, dependencies, Git status and project directories. Reused the existing frontend; no duplicate project was initialized.
 - Confirmed `design-references/dashboard-reference.webp` and `design-references/chatbot-reference.webp` are both zero-byte files and therefore not inspectable. Implemented from the written design specification; visual alignment to the images still needs owner review.
@@ -105,6 +117,3 @@
 - `compileall`, Pylance workspace diagnostics and `pip check` passed. `pip check` found no broken requirements; the existing `~ip-25.2.dist-info` remnant warning remains.
 - Read-only synthetic dataset validation passed with the unchanged fingerprint `71d7165cec4c7d72732d0e2b23af800e2e09b2f3e153474e10828d17dd7ee002`.
 - No application code or dataset was changed. The unrelated pre-existing untracked root item remains untouched.
-
-## Next
-The next approved work is **Phase 3 — Six functional AI agents**. The user authorized Phases 3–7 in the sequence recorded in `NEXT_STEPS.md`. Preserve the approved frontend and dataset; do not begin external-provider work before Phase 5.

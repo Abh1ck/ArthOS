@@ -72,37 +72,7 @@ def review_receipt_claim(
     else:
         transactions = []
 
-    evidence = tuple(
-        LedgerEvidence(
-            transaction_id=transaction.id,
-            direction=transaction.direction,
-            status=transaction.status,
-            amount_paise=transaction.amount_paise,
-            provider_reference=transaction.provider_reference,
-        )
-        for transaction in transactions
-    )
-    if not evidence:
-        result = "no_ledger_match"
-    elif len(evidence) > 1:
-        result = "ambiguous_ledger_match"
-    elif receipt.extracted_amount_paise is None:
-        result = "amount_unavailable"
-    else:
-        candidate = evidence[0]
-        if candidate.amount_paise != receipt.extracted_amount_paise:
-            result = "amount_mismatch"
-        elif candidate.direction != "incoming":
-            result = "direction_mismatch"
-        elif candidate.status == "successful":
-            result = "ledger_match"
-        elif candidate.status == "pending":
-            result = "pending_ledger_entry"
-        elif candidate.status == "failed":
-            result = "failed_ledger_entry"
-        else:
-            result = "refunded_ledger_entry"
-
+    result, evidence = compare_claim(transactions, receipt.extracted_amount_paise)
     return ReceiptClaimReview(
         receipt_id=receipt.id,
         stored_verification_status=receipt.verification_status,
@@ -133,3 +103,38 @@ def get_security_summary(session: Session, merchant_id: UUID) -> SecuritySummary
             receipt.verification_status == "unverified" for receipt in receipts
         ),
     )
+
+
+def compare_claim(transactions, amount):
+    evidence = tuple(
+        LedgerEvidence(
+            transaction_id=transaction.id,
+            direction=transaction.direction,
+            status=transaction.status,
+            amount_paise=transaction.amount_paise,
+            provider_reference=transaction.provider_reference,
+        )
+        for transaction in transactions
+    )
+    if not evidence:
+        result = "no_ledger_match"
+    elif len(evidence) > 1:
+        result = "ambiguous_ledger_match"
+    elif amount is None:
+        result = "amount_unavailable"
+    else:
+        candidate = evidence[0]
+        if candidate.amount_paise != amount:
+            result = "amount_mismatch"
+        elif candidate.direction != "incoming":
+            result = "direction_mismatch"
+        elif candidate.status == "successful":
+            result = "ledger_match"
+        elif candidate.status == "pending":
+            result = "pending_ledger_entry"
+        elif candidate.status == "failed":
+            result = "failed_ledger_entry"
+        else:
+            result = "refunded_ledger_entry"
+
+    return result, evidence

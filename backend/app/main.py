@@ -36,7 +36,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version="0.2.0",
         description=(
             "ArthOS REST API. Financial records and actions are synthetic demo data; "
-            "external integrations are not configured."
+            "optional Gemini processing is configuration-dependent."
         ),
         lifespan=lifespan,
     )

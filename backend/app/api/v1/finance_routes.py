@@ -184,11 +184,12 @@ def invoices(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=50, ge=1, le=100),
     search: str | None = Query(default=None, max_length=80),
+    as_of: date | None = None,
     status: Literal["unpaid", "partially_paid", "paid", "overdue"] | None = None,
     actor: AuthenticatedActor = Depends(get_current_actor),
     session: Session = Depends(get_transactional_session),
 ) -> dict[str, object]:
-    balances = get_invoice_balances(session, actor.merchant_id)
+    balances = get_invoice_balances(session, actor.merchant_id, as_of=as_of)
     selected = [
         row
         for row in balances

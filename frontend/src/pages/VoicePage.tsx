@@ -1,138 +1,173 @@
 import { useEffect, useRef, useState } from 'react'
-import { AudioLines, Headphones, Mic, Pause } from 'lucide-react'
-import { Button, EmptyState, Panel, Status } from '../components/ui'
-import { useDemoStore } from '../store/useDemoStore'
-import { formatINR, getFinancialSummary } from '../lib/finance'
+import { Link } from 'react-router-dom'
+import { Mic, Pause } from 'lucide-react'
+import { Button, Panel } from '../components/ui'
+import { chat, type Reply } from '../services/api'
 import type { Language } from '../types'
 import { PageHeader } from './shared'
 
-type RecordingState = 'idle' | 'requesting' | 'recording' | 'ready' | 'unavailable' | 'permission-denied' | 'error'
-
-function supportsLocalRecording() {
-  return typeof navigator !== 'undefined'
-    && Boolean(navigator.mediaDevices?.getUserMedia)
-    && typeof MediaRecorder !== 'undefined'
+type Recognition = {
+  lang: string
+  start: () => void
+  stop: () => void
+  abort: () => void
+  onend: () => void
+  onresult: (e: { results: { transcript: string }[][] }) => void
+  onerror: (e: { error: string }) => void
 }
-
+type Browser = Window & {
+  SpeechRecognition?: new () => Recognition
+  webkitSpeechRecognition?: new () => Recognition
+}
+const codes = { English: 'en-IN', Hindi: 'hi-IN', Kannada: 'kn-IN' }
 export function VoicePage() {
+  const browser = window as Browser
+  const Engine = browser.SpeechRecognition || browser.webkitSpeechRecognition
+  const mic = useRef<Recognition | null>(null)
   const [language, setLanguage] = useState<Language>('English')
-  const [recordingState, setRecordingState] = useState<RecordingState>(() => supportsLocalRecording() ? 'idle' : 'unavailable')
-  const [recordingError, setRecordingError] = useState('')
-  const [audioUrl, setAudioUrl] = useState('')
-  const recorderRef = useRef<MediaRecorder | null>(null)
-  const streamRef = useRef<MediaStream | null>(null)
-  const chunksRef = useRef<Blob[]>([])
-  const failedRef = useRef(false)
-  const summary = getFinancialSummary(useDemoStore((state) => state.data))
-
-  useEffect(() => () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
-    streamRef.current?.getTracks().forEach((track) => track.stop())
-  }, [])
-
-  useEffect(() => () => {
-    if (audioUrl) URL.revokeObjectURL(audioUrl)
-  }, [audioUrl])
-
-  const startRecording = async () => {
-    if (!supportsLocalRecording()) {
-      setRecordingState('unavailable')
+  const [text, setText] = useState('')
+  const [answer, setAnswer] = useState<Reply>()
+  const [recording, record] = useState(false)
+  const [error, fail] = useState('')
+  const [busy, wait] = useState(false)
+  useEffect(
+    () => () => {
+      mic.current?.abort()
+      window.speechSynthesis?.cancel()
+    },
+    [],
+  )
+  function listen() {
+    if (!Engine) return
+    if (recording) {
+      mic.current?.stop()
       return
     }
-
-    setRecordingError('')
-    setRecordingState('requesting')
-    failedRef.current = false
+    fail('')
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-      streamRef.current = stream
-      const recorder = new MediaRecorder(stream)
-      recorderRef.current = recorder
-      chunksRef.current = []
-      recorder.addEventListener('dataavailable', (event) => {
-        if (event.data.size > 0) chunksRef.current.push(event.data)
-      })
-      recorder.addEventListener('error', () => {
-        failedRef.current = true
-        setRecordingError('The browser could not record audio locally. No audio was uploaded.')
-        setRecordingState('error')
-        if (recorder.state === 'recording') recorder.stop()
-      })
-      recorder.addEventListener('stop', () => {
-        stream.getTracks().forEach((track) => track.stop())
-        streamRef.current = null
-        recorderRef.current = null
-        if (failedRef.current) return
-        if (chunksRef.current.length === 0) {
-          setRecordingError('No audio was captured. Check microphone access and try again.')
-          setRecordingState('error')
-          return
-        }
-        const recording = new Blob(chunksRef.current, { type: recorder.mimeType || 'audio/webm' })
-        setAudioUrl(URL.createObjectURL(recording))
-        setRecordingState('ready')
-      })
-      recorder.start()
-      setRecordingState('recording')
-    } catch (error) {
-      streamRef.current?.getTracks().forEach((track) => track.stop())
-      streamRef.current = null
-      recorderRef.current = null
-      const permissionDenied = error instanceof DOMException && error.name === 'NotAllowedError'
-      setRecordingState(permissionDenied ? 'permission-denied' : 'error')
-      setRecordingError(permissionDenied
-        ? 'Microphone access was denied. Allow access in your browser settings to record locally.'
-        : 'Microphone access failed. Check that a microphone is available and try again.')
+      const recognition = new Engine()
+      mic.current = recognition
+      recognition.lang = codes[language]
+      recognition.onresult = (e) => setText(e.results[0][0].transcript)
+      recognition.onend = () => record(false)
+      recognition.onerror = (e) => {
+        record(false)
+        fail(
+          e.error === 'not-allowed'
+            ? 'Microphone permission was denied.'
+            : 'Speech unavailable · ' + e.error + '. Type your question instead.',
+        )
+      }
+      recognition.start()
+      record(true)
+    } catch {
+      record(false)
+      fail('Unable to start recognition. Type your question instead.')
     }
   }
-
-  const stopRecording = () => {
-    if (recorderRef.current?.state === 'recording') recorderRef.current.stop()
+  async function submit() {
+    wait(true)
+    fail('')
+    try {
+      setAnswer(await chat(text, language, answer?.conversation_id))
+    } catch (e) {
+      fail((e as Error).message)
+    } finally {
+      wait(false)
+    }
   }
-
-  const stateText: Record<RecordingState, string> = {
-    idle: 'Microphone permission is requested only after you start.',
-    requesting: 'Waiting for browser microphone permission…',
-    recording: 'Recording locally in this browser. Nothing is uploaded.',
-    ready: 'Local recording ready. Speech-to-text is unavailable.',
-    unavailable: 'This browser does not support local microphone recording.',
-    'permission-denied': 'Microphone permission was denied.',
-    error: 'Local microphone recording failed.',
+  function speak() {
+    if (!answer) return
+    const speech = new SpeechSynthesisUtterance(answer.answer)
+    speech.lang = codes[answer.language]
+    speech.onerror = (e) => {
+      if (!['interrupted', 'canceled'].includes(e.error))
+        fail('Voice unavailable. Read the text response below.')
+    }
+    window.speechSynthesis.cancel()
+    window.speechSynthesis.speak(speech)
   }
-
-  return <div className="page-stack">
-    <PageHeader eyebrow="MULTILINGUAL VOICE ASSISTANT" title="Talk through the numbers." subtitle="A preview of a voice-first experience for busy moments in your day." />
-    <div className="security-warning"><Headphones size={18} /><div><strong>Speech recognition and generated speech are unavailable.</strong><p>Microphone capture is local to this browser only. No audio is uploaded, transcribed or stored by ArthOS.</p></div></div>
-    <div className="voice-layout">
-      <Panel title="Voice controls">
-        <div className="voice-controls">
-          <label className="field-label">Conversation language<select value={language} onChange={(event) => setLanguage(event.target.value as Language)}><option>English</option><option>Hindi</option><option>Kannada</option></select></label>
-          <div className="voice-control-main">
-            <button className={`voice-mic ${recordingState === 'recording' ? 'recording' : ''}`} onClick={() => recordingState === 'recording' ? stopRecording() : void startRecording()} disabled={recordingState === 'requesting' || recordingState === 'unavailable'} aria-label={recordingState === 'recording' ? 'Stop local recording' : 'Request microphone access'}>
-              {recordingState === 'recording' ? <Pause size={23} /> : <Mic size={23} />}
-            </button>
-            <strong>{recordingState === 'recording' ? 'Recording locally' : recordingState === 'requesting' ? 'Waiting for permission' : recordingState === 'unavailable' ? 'Microphone unavailable' : 'Ready when you are'}</strong>
-            <span>{stateText[recordingState]}</span>
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="MULTILINGUAL VOICE ASSISTANT"
+        title="Talk through the numbers."
+        subtitle="Your browser may process speech remotely. Use synthetic information only. Language availability varies."
+      />
+      <div className="voice-layout">
+        <Panel title="Voice controls">
+          <div className="voice-controls">
+            <label className="field-label">
+              Conversation language
+              <select
+                disabled={recording || busy}
+                value={language}
+                onChange={(e) => setLanguage(e.target.value as Language)}
+              >
+                {Object.keys(codes).map((k) => (
+                  <option key={k}>{k}</option>
+                ))}
+              </select>
+            </label>
+            <div className="voice-control-main">
+              <button
+                className={'voice-mic ' + (recording ? 'recording' : '')}
+                disabled={!Engine || busy}
+                aria-label={recording ? 'Stop recording' : 'Request microphone access'}
+                onClick={listen}
+              >
+                {recording ? <Pause /> : <Mic />}
+              </button>
+              <strong>
+                {!Engine
+                  ? 'Speech unavailable · type instead'
+                  : recording
+                    ? 'Listening · tap to stop'
+                    : 'Tap to start recognition'}
+              </strong>
+            </div>
+            {error && <p role="alert">{error}</p>}
           </div>
-          {recordingError && <p className="voice-error" role="alert">{recordingError}</p>}
-          <Button variant="secondary" className="voice-record-button" disabled={recordingState === 'requesting' || recordingState === 'unavailable'} onClick={() => recordingState === 'recording' ? stopRecording() : void startRecording()}>
-            {recordingState === 'recording' ? 'Stop local recording' : recordingState === 'requesting' ? 'Requesting access…' : 'Request microphone access'} <AudioLines size={15} />
-          </Button>
-          <p className="voice-local-note">Recording remains in memory for playback and is cleared when you leave this page.</p>
-        </div>
-      </Panel>
-      <Panel title="Live transcript">
-        <div className="voice-transcript"><EmptyState title="Live transcription unavailable" detail="No speech-to-text service is connected. Text will not be inferred from local audio." /></div>
-      </Panel>
+        </Panel>
+        <Panel title="Editable transcript">
+          <div className="voice-transcript">
+            <label className="field-label">
+              Question
+              <textarea rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+            </label>
+            <Button disabled={!text.trim() || busy || recording} onClick={() => void submit()}>
+              {busy ? 'Running agents…' : 'Ask ArthOS'}
+            </Button>
+          </div>
+        </Panel>
+      </div>
+      <div className="voice-layout voice-detail-grid">
+        <Panel title="Agent response">
+          <div className="voice-response">
+            <strong>{answer?.mode}</strong>
+            <p>{answer?.answer || 'Ask a question to see the analysis.'}</p>
+          </div>
+        </Panel>
+        <Panel title="Spoken response">
+          <div className="voice-playback">
+            {window.speechSynthesis ? (
+              <>
+                <Button disabled={!answer} onClick={speak}>
+                  Read aloud
+                </Button>
+                <Button variant="secondary" onClick={() => window.speechSynthesis.cancel()}>
+                  Stop playback
+                </Button>
+              </>
+            ) : (
+              'Playback unsupported'
+            )}
+            <Link className="text-link" to="/assistant">
+              Open conversation history
+            </Link>
+          </div>
+        </Panel>
+      </div>
     </div>
-    <div className="voice-layout voice-detail-grid">
-      <Panel title="Agent response · Demo preview">
-        <div className="voice-response"><Status>Preview</Status><p>There are {formatINR(summary.expectedReceipts)} in expected receipts in this synthetic scenario. This amount is counted once in the cash flow forecast.</p><small>Simulated response · no AI or speech service was contacted.</small></div>
-      </Panel>
-      <Panel title="Local audio playback">
-        <div className="voice-playback">{audioUrl ? <audio controls src={audioUrl} aria-label="Locally recorded audio playback" /> : <EmptyState title="No local recording" detail="A recording will be available here only after microphone access is granted." />}</div>
-      </Panel>
-    </div>
-    <Panel title="Conversation history"><EmptyState title="No saved voice conversations" detail="Transcripts and voice history are unavailable because no speech service is connected." /></Panel>
-  </div>
+  )
 }

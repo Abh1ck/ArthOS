@@ -1,25 +1,100 @@
-import { Link } from 'react-router-dom'
-import { ArrowRight, CircleAlert } from 'lucide-react'
-import { CashFlowChart } from '../components/Charts'
-import { Metric, Panel } from '../components/ui'
-import { useDemoStore } from '../store/useDemoStore'
-import { formatINR, getFinancialSummary } from '../lib/finance'
+import { Panel, Metric } from '../components/ui'
+import { useApi, money, type Summary } from '../services/api'
 import { PageHeader } from './shared'
-import { shortDate } from './pageUtils'
+import { AgentPanel, Grid, Loading, Records } from './workspace'
+import { CashFlowChart } from '../components/Charts'
 
-export function FinancePage() {
-  const data = useDemoStore((state) => state.data)
-  const summary = getFinancialSummary(data)
-  return <div className="page-stack">
-    <PageHeader eyebrow="FINANCE MANAGER" title="Know where you stand." subtitle="A clear view of income, costs and the cash ahead." />
-    <div className="synthetic-note"><span className="online-dot" /> Synthetic demo records · Forecast is illustrative, not financial advice</div>
-    <div className="metric-grid metric-grid-3"><Metric label="Revenue collected" value={summary.revenue} note="Demo records" /><Metric label="Recorded expenses" value={summary.expenses} note="Paid expenses" /><Metric label="Net profit (demo)" value={summary.profit} note="Revenue minus paid expenses" /></div>
-    <div className="dashboard-main-grid"><Panel title="Cash flow forecast" action={<span className="forecast-label">3 months · Illustrative</span>}><div className="chart-legend"><span><i className="legend-green" />Income</span><span><i className="legend-gray" />Expenses</span></div><CashFlowChart forecast /></Panel><Panel title="Cash position"><div className="cash-summary"><span>Current cash balance</span><strong>{formatINR(summary.cashBalance)}</strong><small>Scenario assumptions, not a connected bank balance.</small><div className="cash-equation"><span>Upcoming obligations</span><strong>− {formatINR(summary.upcomingObligations)}</strong><span>Expected receipts (counted once)</span><strong>+ {formatINR(summary.expectedReceipts)}</strong><div><b>Projected shortage</b><b className="negative">{formatINR(summary.projectedShortage)}</b></div></div></div></Panel></div>
-    <div className="dashboard-lower-grid"><Panel title="Upcoming obligations" action={<span className="amount">{formatINR(summary.upcomingObligations)} total</span>}><ObligationsList /></Panel><Panel title="Cash flow attention"><div className="alert-card"><span className="action-icon amber"><CircleAlert size={17} /></span><div><strong>Projected shortfall of {formatINR(summary.projectedShortage)}</strong><p>Upcoming obligations total {formatINR(summary.upcomingObligations)}. Expected receipts of {formatINR(summary.expectedReceipts)} are included once in this scenario.</p><Link className="text-link" to="/recovery">Review potential recovery of {formatINR(summary.potentialRecovery)} <ArrowRight size={13} /></Link></div></div></Panel></div>
-  </div>
+type Invoice = {
+  invoice_number: string
+  due_on: string
+  status: string
+  total_paise: number
+  paid_paise: number
+  outstanding_paise: number
 }
-
-function ObligationsList() {
-  const data = useDemoStore((state) => state.data)
-  return <div className="simple-list">{data.expenses.filter((item) => item.status === 'Upcoming').map((item) => <div key={item.id}><span><strong>{item.label}</strong><small>{shortDate(item.dueAt)} · {item.category}</small></span><b>{formatINR(item.amount)}</b></div>)}</div>
+type Customer = {
+  name: string
+  preferred_language: string
+  open_invoice_count: number
+  outstanding_paise: number
+}
+export function FinancePage() {
+  const q = useApi<{
+    week: Summary
+    month: Summary
+    bills: { id: string; due_at: string; status: string; amount_paise: number }[]
+  }>('/analysis/finance')
+  if (!q.data) return <Loading queries={[q]} />
+  const { week: f, month, bills } = q.data
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="FINANCE MANAGER"
+        title="Know where you stand."
+        subtitle="Last 30 days · Synthetic INR ledger as of 13 Dec 2026"
+      />
+      <div className="metric-grid">
+        <Metric label="Invoice revenue" value={money(f.revenue_paise)} />
+        <Metric label="Cost of goods" value={money(f.cost_of_goods_sold_paise)} />
+        <Metric label="Operating expenses" value={money(f.operating_expenses_paise)} />
+        <Metric label="Operating profit" value={money(f.net_operating_profit_paise)} />
+      </div>
+      <div className="dashboard-main-grid">
+        <Panel title="Forecast · expected receipts and obligations">
+          <CashFlowChart
+            points={[f, month].map((r, i) => ({
+              month: i ? '30 days' : '7 days',
+              income: r.expected_receipts_paise / 100,
+              expenses: r.upcoming_obligations_paise / 100,
+            }))}
+          />
+        </Panel>
+        <Panel title="Cash position">
+          <div className="cash-summary">
+            <span>Available cash</span>
+            <strong>{money(f.cash_balance_paise)}</strong>
+            <div className="cash-equation">
+              {[f, month].map((r, i) => (
+                <div key={i}>
+                  <b>{i ? 30 : 7} days</b>
+                  <span>
+                    Due {money(r.upcoming_obligations_paise)} · Expected {money(r.expected_receipts_paise)}
+                  </span>
+                  <b>Closing {money(r.projected_closing_balance_paise)}</b>
+                </div>
+              ))}
+            </div>
+            <p>7-day shortage · {money(f.projected_shortage_paise)}</p>
+          </div>
+        </Panel>
+      </div>
+      <Panel title="Supplier bills · face amounts">
+        <Grid
+          labels={['Due', 'Bill', 'Status', 'Amount']}
+          rows={bills.map((b) => [b.due_at.slice(0, 10), b.id, b.status, money(b.amount_paise)])}
+        />
+      </Panel>
+      <Records<Invoice>
+        path="/invoices"
+        title="Invoices"
+        filters={[['status', ['paid', 'unpaid', 'partially_paid', 'overdue']]]}
+        labels={['Invoice', 'Due', 'Status', 'Total', 'Paid', 'Balance']}
+        row={(r) => [
+          r.invoice_number,
+          r.due_on,
+          r.status,
+          money(r.total_paise),
+          money(r.paid_paise),
+          money(r.outstanding_paise),
+        ]}
+      />
+      <Records<Customer>
+        path="/customers"
+        title="Customers"
+        labels={['Customer', 'Language', 'Open invoices', 'Outstanding']}
+        row={(r) => [r.name, r.preferred_language, r.open_invoice_count, money(r.outstanding_paise)]}
+      />
+      <AgentPanel agent="finance" />
+    </div>
+  )
 }

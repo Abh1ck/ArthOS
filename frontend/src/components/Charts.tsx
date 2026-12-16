@@ -19,11 +19,13 @@ const tooltipStyle = { border: '1px solid var(--border)', borderRadius: 6, backg
 export function CashFlowChart({
   payments = initialDemoData.payments,
   expenses = initialDemoData.expenses,
+  points,
   forecast = false,
   months = 6,
 }: {
   payments?: Payment[]
   expenses?: Expense[]
+  points?: {month:string;income:number;expenses?:number}[]
   forecast?: boolean
   months?: 3 | 6
 }) {
@@ -38,7 +40,7 @@ export function CashFlowChart({
     { month: 'Feb*', ...average },
     { month: 'Mar*', ...average },
   ]
-  const data = forecast ? [...history.slice(-3), ...forecastData] : actual
+  const data = points?.slice(-months) ?? (forecast ? [...history.slice(-3), ...forecastData] : actual)
   return (
     <div className="chart-wrap chart-tall">
       <ResponsiveContainer width="100%" height="100%">

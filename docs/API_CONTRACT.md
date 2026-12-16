@@ -2,7 +2,7 @@
 
 ## Status and scope
 
-Phase 2.5 exposes the Phase 2.4 synthetic records and domain services through `/api/v1`. The React frontend still uses its local mock adapter and is not connected to this API. No AI, messaging, payment, bank, OCR, voice, or other external provider is configured.
+React uses authenticated /api/v1 routes. All records remain synthetic. Gemini is optional.
 
 All amounts are integer minor units with an accompanying currency code. Time values are timezone-aware ISO-8601 timestamps; business periods use ISO dates. Paginated collections return `items`, `total`, `page`, and `page_size`.
 
@@ -63,6 +63,15 @@ Error responses have the shape `{"error":{"code":"...","message":"...","request_
 
 Each request uses one SQLAlchemy transaction. Successful reads and writes complete the transaction; exceptions roll it back. The endpoint layer does not accept or trust a client-provided tenant identifier for data access.
 
-## Not included in Phase 2.5
+## Agent and provider routes
 
-There are no merchant-profile mutation, payment-posting, partial-payment, payment-promise, agent execution, or external provider routes yet. Those need explicit service contracts and belong to later approved work. The frontend remains disconnected until a later authorized integration phase.
+All paths below are relative to /api/v1 and require a bearer. The current scenario date is 2026-12-13. The invoices collection also accepts as_of.
+
+- GET /overview returns successful allocated receipt totals by payment method and monthly allocated receipts versus expense and bill outflows.
+- GET /analysis/{agent} reads the specialist report without recording a run. Voice lists languages.
+- POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (English, Hindi, Kannada), conversation_id or invoice_id for a recovery draft. Unknown request properties are rejected.
+- Responses include conversation_id, answer, language, results, mode, failed, run_ids and synthetic. Inspect failed even on HTTP 200. The specialist savepoint is rolled back on error. The failed run and sanitized error remain for inspection.
+- GET /activity returns the latest 100 scoped executions. GET /integrations reports configuration. Only the turn response identifies actual routing mode.
+- POST /payments/lookup takes reference and optional integer amount_paise, claimed_date and claimed_status. It returns ledger candidates, existing receipt IDs, allocations, settlement items and verified=false.
+- POST /receipts/extract accepts raw JPEG or PNG up to 2,000,000 bytes and 12 megapixels. It re-encodes the image and requests structured Gemini extraction. Use manual entry for unavailable or incomplete extraction. No uploaded bytes are persisted.
+- The recovery agent creates a pending human approval together with an unsent draft. Repeating the same invoice, language and scenario date returns the prior approval. No execution route exists.

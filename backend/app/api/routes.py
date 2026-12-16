@@ -54,5 +54,5 @@ def status(settings: Settings = Depends(get_app_settings)) -> dict[str, Any]:
         "status": "operational",
         "environment": settings.environment,
         "database": "sqlite",
-        "external_integrations": "not_configured",
+        "external_integrations": "gemini_configured" if settings.gemini_api_key and settings.gemini_model else "not_configured",
     }

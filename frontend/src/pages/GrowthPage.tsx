@@ -1,21 +1,63 @@
-import { useState } from 'react'
-import { Sparkles } from 'lucide-react'
-import { PaymentMethodBars, RevenueBars } from '../components/Charts'
-import { Metric, Panel } from '../components/ui'
-import { useDemoStore } from '../store/useDemoStore'
-import { formatINR } from '../lib/finance'
+import { Panel, Metric } from '../components/ui'
+import { money, useApi } from '../services/api'
 import { PageHeader } from './shared'
-
+import { AgentPanel, Grid, Loading } from './workspace'
+import { CashFlowChart } from '../components/Charts'
+type Product = { name: string; units_sold: string; revenue_paise: number; gross_profit_paise: number | null }
+type Period = {
+  total_revenue_paise: number
+  product_performance: Product[]
+  revenue_by_day: { day: string; revenue_paise: number }[]
+}
+type Growth = {
+  explanation: string
+  current: Period
+  previous: Period
+  expense_change_paise: number
+  repeat_customers: number
+  declining_paise: Record<string, number>
+}
 export function GrowthPage() {
-  const data = useDemoStore((state) => state.data)
-  const [months, setMonths] = useState<3 | 6>(6)
-  const topProduct = data.products.reduce((top, product) => product.units > top.units ? product : top, data.products[0])
-  return <div className="page-stack">
-    <PageHeader eyebrow="BUSINESS GROWTH ADVISOR" title="Find the signal in your sales." subtitle="Explore product performance and margins using synthetic business records." />
-    <div className="synthetic-note"><span className="online-dot" /> Synthetic product records · Trends are illustrative, not recommendations</div>
-    <div className="metric-grid metric-grid-3"><Metric label="Product sales (demo period)" value={data.products.reduce((sum, product) => sum + product.revenue, 0)} note="Across tracked products" /><Metric label="Average gross margin" value={`${(data.products.reduce((sum, product) => sum + product.margin, 0) / data.products.length).toFixed(1)}%`} note="Across tracked products" /><Metric label="Top-selling product" value={topProduct.name} note={`${topProduct.units} units · demo`} /></div>
-    <div className="dashboard-main-grid"><Panel title="Collected sales and operating margin" action={<select className="select-compact" aria-label="Sales period" value={months} onChange={(event) => setMonths(Number(event.target.value) as 3 | 6)}><option value={6}>Last 6 months</option><option value={3}>Last 3 months</option></select>}><RevenueBars payments={data.payments} expenses={data.expenses} months={months} /></Panel><Panel title="Payment mix"><PaymentMethodBars payments={data.payments} /><div className="mix-footnote">Settled demo payments · percentage by method</div></Panel></div>
-    <Panel title="Product performance" action={<span className="muted-text">Demo records · INR</span>}><div className="table-scroll"><table><thead><tr><th>Product</th><th>Units sold</th><th className="align-right">Sales revenue</th><th>Gross margin</th><th>Trend</th></tr></thead><tbody>{data.products.map((item) => <tr key={item.id}><td><strong>{item.name}</strong></td><td>{item.units}</td><td className="align-right amount">{formatINR(item.revenue)}</td><td>{item.margin}%</td><td><span className="positive">↑ Stable</span></td></tr>)}</tbody></table></div></Panel>
-    <div className="recommendation"><div className="recommendation-icon"><Sparkles size={17} /></div><div><div className="eyebrow">EVIDENCE-BASED OBSERVATION · DEMO PREVIEW</div><strong>{topProduct.name} leads tracked unit sales.</strong><p>In the synthetic dataset, this product has {topProduct.units} units sold and a {topProduct.margin}% gross margin. Consider checking stock availability before making any change. This is a descriptive observation, not an automated action.</p></div></div>
-  </div>
+  const q = useApi<Growth>('/analysis/growth')
+  if (!q.data) return <Loading queries={[q]} />
+  const d = q.data
+  return (
+    <div className="page-stack">
+      <PageHeader eyebrow="GROWTH INSIGHTS" title="Find the signal in your sales." subtitle={d.explanation} />
+      <div className="metric-grid">
+        <Metric label="Last 30 days" value={money(d.current.total_revenue_paise)} />
+        <Metric label="Previous 30 days" value={money(d.previous.total_revenue_paise)} />
+        <Metric label="Expense change" value={money(d.expense_change_paise)} />
+        <Metric label="Repeat customers" value={String(d.repeat_customers)} />
+      </div>
+      <div className="dashboard-main-grid">
+        <Panel title="Revenue · recent selling days">
+          <CashFlowChart
+            points={d.current.revenue_by_day.map((r) => ({
+              month: r.day.slice(5),
+              income: r.revenue_paise / 100,
+            }))}
+          />
+        </Panel>
+        <Panel title="Declining SKU categories">
+          <Grid
+            labels={['Code', 'Revenue decrease']}
+            rows={Object.entries(d.declining_paise).map(([k, v]) => [k, money(v)])}
+          />
+        </Panel>
+      </div>
+      <Panel title="Product profitability">
+        <Grid
+          labels={['Product', 'Units', 'Revenue', 'Gross profit']}
+          rows={d.current.product_performance.map((p) => [
+            p.name,
+            p.units_sold,
+            money(p.revenue_paise),
+            money(p.gross_profit_paise),
+          ])}
+        />
+      </Panel>
+      <AgentPanel agent="growth" />
+    </div>
+  )
 }

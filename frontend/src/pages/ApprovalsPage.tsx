@@ -1,24 +1,66 @@
-import { toast } from 'sonner'
-import { Clock3 } from 'lucide-react'
-import { Button, EmptyState, Panel, Status } from '../components/ui'
-import { useDemoStore } from '../store/useDemoStore'
-import { formatINR } from '../lib/finance'
+import { useMutation } from '@tanstack/react-query'
+import { Button, Panel, Status, EmptyState } from '../components/ui'
+import { cache, request, useApi, type Page } from '../services/api'
 import { PageHeader } from './shared'
-
+import { Loading } from './workspace'
+type Approval = {
+  id: string
+  action_type: string
+  status: string
+  requested_at: string
+  action_payload: { preview?: string }
+}
 export function ApprovalsPage() {
-  const approvals = useDemoStore((state) => state.data.approvals)
-  const updateApproval = useDemoStore((state) => state.updateApproval)
-  const pending = approvals.filter((item) => item.status === 'Pending')
-  const history = approvals.filter((item) => item.status !== 'Pending')
-  const decide = (id: string, status: 'Approved' | 'Rejected') => {
-    updateApproval(id, status)
-    toast.success(`Action ${status.toLowerCase()} locally; no external action was taken`)
-  }
-  return <div className="page-stack">
-    <PageHeader eyebrow="APPROVAL CENTER" title="You’re in control." subtitle="Review suggested actions before anything moves forward." />
-    <div className="synthetic-note"><span className="online-dot" /> Approvals only change local demo state. Nothing is sent or executed.</div>
-    <div className="approval-summary"><div><span>Awaiting your review</span><strong>{pending.length}</strong></div><div><span>Approved in this demo</span><strong>{history.filter((item) => item.status === 'Approved').length}</strong></div><div><span>Rejected in this demo</span><strong>{history.filter((item) => item.status === 'Rejected').length}</strong></div></div>
-    <Panel title="Pending actions">{pending.length ? <div className="approval-list">{pending.map((item) => <article className="approval-card" key={item.id}><div className="approval-symbol"><Clock3 size={17} /></div><div className="approval-main"><div className="approval-title"><strong>{item.title}</strong><Status>Pending</Status></div><p>{item.description}</p><small>{item.createdAt}{item.amount ? ` · ${formatINR(item.amount)}` : ''}</small><div className="approval-disclaimer">Local preview only. This will not contact a customer, move funds, or change provider records.</div></div><div className="approval-actions"><Button variant="secondary" onClick={() => decide(item.id, 'Rejected')}>Reject</Button><Button onClick={() => decide(item.id, 'Approved')}>Approve locally</Button></div></article>)}</div> : <EmptyState title="You’re all caught up" detail="New suggested actions will appear here for your review." />}</Panel>
-    <Panel title="Action history">{history.length ? <div className="activity-feed">{history.map((item) => <div className="activity-row" key={item.id}><span className={`activity-dot ${item.status === 'Approved' ? 'dot-approved' : 'dot-rejected'}`} /><div><strong>{item.title}</strong><p>{item.description}</p></div><small>{item.createdAt}</small><Status>{item.status}</Status></div>)}</div> : <EmptyState title="No completed decisions yet" detail="Approved and rejected demo actions will be listed here." />}</Panel>
-  </div>
+  const q = useApi<Page<Approval>>('/approvals?page_size=100')
+  const decision = useMutation({
+    mutationFn: async ({ id, decision }: { id: string; decision: string }) => {
+      await request('/approvals/' + id + '/decision', { decision })
+      await cache.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith('/approvals') })
+    },
+  })
+  if (!q.data) return <Loading queries={[q]} />
+  return (
+    <div className="page-stack">
+      <PageHeader
+        eyebrow="APPROVAL CENTER"
+        title="You’re in control."
+        subtitle="Only owners and admins can decide. Approval never sends a reminder or executes a payment."
+      />
+      {decision.error && <p role="alert">{decision.error.message}</p>}
+      {[true, false].map((pending) => {
+        const items = q.data.items.filter((a) => (a.status === 'pending') === pending)
+        return (
+          <Panel key={String(pending)} title={pending ? 'Pending review' : 'Decision history'}>
+            {!items.length && (
+              <EmptyState title="No requests" detail="Draft a reminder in Payment Recovery." />
+            )}
+            {items.map((a) => (
+              <div className="activity-row decision-row" key={a.id}>
+                <div>
+                  <strong>{a.action_type}</strong>
+                  <p>{a.action_payload.preview || JSON.stringify(a.action_payload)}</p>
+                  <small>{new Date(a.requested_at).toLocaleString()}</small>
+                </div>
+                <Status>{a.status}</Status>
+                {pending && (
+                  <div className="heading-actions">
+                    {['approved', 'rejected'].map((v) => (
+                      <Button
+                        key={v}
+                        disabled={decision.isPending}
+                        variant={v === 'approved' ? 'primary' : 'secondary'}
+                        onClick={() => decision.mutate({ id: a.id, decision: v })}
+                      >
+                        {v === 'approved' ? 'Approve' : 'Reject'}
+                      </Button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
+          </Panel>
+        )
+      })}
+    </div>
+  )
 }

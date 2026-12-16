@@ -550,3 +550,11 @@ td small { display: block; margin-top: 3px; color: var(--text-muted); font-size:
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.decision-row { padding: 14px; flex-wrap: wrap; }
+.decision-row p, .voice-response p, .chat-message p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.decision-row > div:first-child { min-width: min(240px, 100%); }
+.voice-transcript textarea { width: 100%; padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.voice-transcript .button { margin-top: 12px; }
+.voice-playback { display: flex; flex-wrap: wrap; gap: 12px; }
+.table-scroll td { max-width: 360px; white-space: normal; overflow-wrap: anywhere; }

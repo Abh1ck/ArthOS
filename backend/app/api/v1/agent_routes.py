@@ -18,12 +18,12 @@ Actor = Annotated[AuthenticatedActor, Depends(get_current_actor)]
 @router.post("/chat")
 @router.post("/workflows")
 def chat(payload: Task, actor: Actor, db: DB, request: Request):
-    return execute(db, actor, payload, route=Gemini(request.app.state.settings).route)
+    return execute(db, actor, payload, provider=Gemini(request.app.state.settings))
 
 
 @router.post("/agents/{agent}")
 def run_agent(agent: Agent, payload: Task, actor: Actor, db: DB, request: Request):
-    return execute(db, actor, payload, agent, Gemini(request.app.state.settings).route)
+    return execute(db, actor, payload, agent, Gemini(request.app.state.settings))
 
 
 @router.get("/activity")
@@ -41,7 +41,7 @@ def analysis(agent: Agent, actor: Actor, db: DB):
 @router.get("/integrations")
 def integrations(actor: Actor, request: Request):
     ai = Gemini(request.app.state.settings)
-    return dict(gemini="configured" if ai.key and ai.model else "deterministic fallback",
+    return dict(gemini="configured" if ai.key and ai.model and actor.user.email.endswith("@arthos-demo.invalid") else "deterministic fallback",
                 payments="Synthetic ledger only", reminders="Unsent drafts only", as_of=agents.DAY)
 
 
@@ -51,7 +51,7 @@ def lookup(payload: Claim, actor: Actor, db: DB):
 
 
 @router.post("/receipts/extract")
-async def extract(request: Request, actor: Actor, db: DB):
+async def extract(request: Request, actor: Actor, db: DB, synthetic: bool = False):
     mime = request.headers.get("content-type")
     if mime not in ("image/jpeg", "image/png"):
         raise HTTPException(415, "Use JPEG or PNG")
@@ -72,11 +72,20 @@ async def extract(request: Request, actor: Actor, db: DB):
     except Exception:
         raise HTTPException(422, "Invalid or oversized image") from None
     from starlette.concurrency import run_in_threadpool
-    claim = await run_in_threadpool(Gemini(request.app.state.settings).extract,
-                                    clean.getvalue(), "image/jpeg")
-    if not claim or not claim.amount_paise:
-        raise HTTPException(503, "Extraction unavailable. Enter claim manually.")
-    return payments.lookup(db, actor.merchant_id, claim)
+    if not synthetic or not actor.user.email.endswith("@arthos-demo.invalid"):
+        raise HTTPException(403, "Only confirmed synthetic demo images are allowed")
+    ai = Gemini(request.app.state.settings)
+    claim = await run_in_threadpool(ai.extract, clean.getvalue(), "image/jpeg")
+    if not claim:
+        raise HTTPException(503, "Extraction unavailable. Enter claim manually.",
+                            headers={"X-Provider-Status": ai.status})
+    missing = [key for key, value in claim.model_dump().items() if value is None]
+    if claim.reference and claim.amount_paise:
+        result = payments.lookup(db, actor.merchant_id, claim)
+    else:
+        result = dict(provider="Synthetic demo ledger", verified=False, claim=claim,
+                      outcome="incomplete", candidates=[], existing_receipts=[], allocations=[], settlements=[])
+    return dict(**result, provider_status=ai.status, missing=missing)
 
 
 @router.get("/overview")

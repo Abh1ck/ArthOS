@@ -1,5 +1,11 @@
 # Current state · 17 December 2026
 
+## Phase 9B.1 · 17 December 2026
+
+Live `gemini-3.5-flash-lite` verified with the authenticated REST adapter on a disposable seed. All nine requested prompts, one contextual growth follow-up, native Hindi and Kannada prompts and two synthetic images succeeded. Munshi uses validated Gemini plans with database-backed specialist explanations. No free-form financial text or bank verification. See [configuration](docs/EXTERNAL_CONFIGURATION.md) and [limitations](KNOWN_ISSUES.md).
+
+63 backend and 22 frontend tests passed. TypeScript, lint, build and seed integrity passed. No database migration, billing change, deployment, commit or push. Next, restart the launcher and rehearse synthetic receipt confirmation and physical speech on the presentation device. Stop implementation pending further authorization.
+
 ## Phase 9A · 17 December 2026
 
 The Phase 9A brief supersedes the earlier documentation freeze for targeted prototype fixes. The existing checkpoint is `d5f289e` on main. The changes are local. No commit, push, provider configuration, production deployment, UI redesign or database reset occurred.

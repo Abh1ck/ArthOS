@@ -1,6 +1,10 @@
 # Next steps
 
-## Phase 9B · developer configuration
+## After Phase 9B.1
+
+Restart the existing launcher and rehearse the approved demo on the presentation machine. Check the synthetic image confirmation, microphone permission and speech playback in each language. Keep provider configuration private. Await approval for further integrations.
+
+## Earlier Phase 9B · developer configuration
 
 1. Restart the existing launcher and rehearse [the local sequence](docs/DEMO_READINESS.md) without credentials. Preserve the seeded database and edited workspace.
 2. Follow [the configuration matrix](docs/EXTERNAL_CONFIGURATION.md) for Gemini routing, image extraction and optional Google sign-in. Test one integration at a time using synthetic data. Do not commit configuration.

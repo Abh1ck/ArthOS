@@ -22,7 +22,7 @@ export function SecurityPage() {
   const check = useMutation({
     mutationFn: async (body: File | object) => {
       if (body instanceof File && body.size > 2000000) throw Error('Maximum image size is 2 MB')
-      return request<Evidence>(body instanceof File ? '/receipts/extract' : '/payments/lookup', body)
+      return request<Evidence>(body instanceof File ? '/receipts/extract?synthetic=true' : '/payments/lookup', body)
     },
   })
   if (!q.data || !status.data) return <Loading queries={[q, status]} />
@@ -76,7 +76,11 @@ export function SecurityPage() {
             accept="image/jpeg,image/png"
             onChange={(e) => {
               const file = e.target.files?.[0]
-              if (file) check.mutate(file)
+              e.target.value = ''
+              check.reset()
+              if (file && window.confirm(t('Send this synthetic receipt to Gemini? Never upload personal data.'))) {
+                check.mutate(file)
+              }
             }}
           />
         </label>

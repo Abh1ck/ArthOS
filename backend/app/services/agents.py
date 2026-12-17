@@ -147,7 +147,7 @@ def classify(question):
         "recovery": "recover baki bakaya udhaar paisa overdue collect due remind promise invoice customer receivable follow बकाया वसूली उधार चालान ಬಾಕಿ ವಸೂಲಿ ಜ್ಞಾಪನೆ",
         "security": "verify security claim receipt fraud screenshot suspicious duplicate proof भुगतान रसीद धोखा ಪಾವತಿ ರಸೀದಿ ವಂಚನೆ",
         "reconciliation": "reconcil settle discrepancy deposit payout मिलान निपटान सेटल ಹೊಂದಾಣಿಕೆ ಇತ್ಯರ್ಥ ಸೆಟಲ್",
-        "growth": "growth margin product sales trend performance weekly monthly repeat वृद्धि ಆದಾಯ बिक्री उत्पाद बढ़ ಬೆಳವಣಿಗೆ ಮಾರಾಟ ಉತ್ಪನ್ನ",
+        "growth": "growth grown margin product sales trend performance weekly monthly repeat वृद्धि ಆದಾಯ बिक्री उत्पाद बढ़ ಬೆಳವಣಿಗೆ ಮಾರಾಟ ಉತ್ಪನ್ನ",
     }
     selected = [key for key, words in keywords.items() if any(w in q for w in words.split())]
     if "week" in q and not selected:
@@ -155,6 +155,17 @@ def classify(question):
     if "payment" in q and not selected:
         selected.append("security")
     return selected
+
+
+def cash_explanation(data, language):
+    f = data["week"]
+    available = money(f.cash_balance_paise + f.expected_receipts_paise)
+    due = money(f.upcoming_obligations_paise)
+    return {
+        "English": f"Cash plus expected receipts totals {available} against {due} due this week.",
+        "Hindi": f"नकदी और अपेक्षित वसूली का योग {available} है। इस सप्ताह {due} देय हैं।",
+        "Kannada": f"ನಗದು ಮತ್ತು ನಿರೀಕ್ಷಿತ ವಸೂಲಿ ಒಟ್ಟು {available}. ಈ ವಾರ ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ {due}.",
+    }[language]
 
 
 def explain(key, data, language):

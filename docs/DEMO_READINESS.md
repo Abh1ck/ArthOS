@@ -50,7 +50,7 @@ Matching is offered only for a linked item of equal value. The server also check
 - **Which receipt lacks evidence?** Enter `DEMO-UNVERIFIED-CLAIM-4999` and ₹4,999. Compare the no-ledger-match finding with the receipt metadata.
 - **Check suspicious claims.** Review 25 open alerts. Of 30 unverified receipts, 18 have no ledger match, six have a pending transaction and six have an amount mismatch. Six rows have repeated references. These categories can overlap.
 
-Inspect the severity and reason beside a receipt. Reuse is a review signal, not a customer accusation. No provider verifies bank settlement. Image extraction requires optional Gemini configuration. Manual comparison works without it.
+Inspect the severity and reason beside a receipt. Reuse is a review signal, not a customer accusation. No provider verifies bank settlement. Image extraction requires [Gemini configuration](EXTERNAL_CONFIGURATION.md) and explicit synthetic-image confirmation. Rehearse with made-up labels and a synthetic reference. Check the missing fields and keep every result unverified. Manual comparison works without it.
 
 ### 5. [Growth Insights](http://127.0.0.1:5173/growth) · Business Growth Advisor
 

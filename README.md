@@ -219,12 +219,12 @@ For the optional Windows browser walkthrough run `.\.venv\Scripts\python.exe -m 
 
 ## Current limitations
 
-The forecast uses a fixed synthetic scenario. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. Physical audio, live Google sign-in and live Gemini behavior remain unverified. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
+The forecast uses a fixed synthetic scenario. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. Physical audio and live Google sign-in remain unverified. [Gemini routing and receipt extraction](docs/EXTERNAL_CONFIGURATION.md) were exercised with synthetic data. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
 
 ## Roadmap
 
 1. Complete Hindi and Kannada coverage and test assistive technology and mobile keyboards.
-2. Verify Google OAuth, optional Gemini and speech on real devices with controlled test accounts.
+2. Verify Google OAuth and speech on real devices with controlled test accounts.
 3. Review production identity, session protection, retention and deployment controls before handling real records.
 4. Evaluate consent-aware delivery and verified reconciliation with approved providers.
 

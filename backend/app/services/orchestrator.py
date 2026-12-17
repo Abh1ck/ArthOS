@@ -9,7 +9,7 @@ from app.db.base import utc_now
 from app.models import AgentRun, AuditLog
 from app.services import agents as a
 from app.services.common import ServiceValidationError
-from app.services.conversations import add_message, create_conversation
+from app.services.conversations import add_message, create_conversation, get_conversation
 
 Agent = Literal["finance", "recovery", "reconciliation", "security", "growth", "voice"]
 Language = Literal["English", "Hindi", "Kannada"]
@@ -31,16 +31,31 @@ def activity(db, mid):
                                 .order_by(AgentRun.started_at.desc()).limit(100))]
 
 
-def execute(db, actor, task, agent=None, route=None):
+def execute(db, actor, task, agent=None, provider=None):
     mid, uid = actor.merchant_id, actor.user.id
     q = task.question
     language = task.language or ("Kannada" if any("\u0c80" <= c <= "\u0cff" for c in q)
                                  else "Hindi" if any("\u0900" <= c <= "\u097f" for c in q)
                                  else "English")
     conversational = agent in (None, "voice")
-    plan = route(q, language) if conversational and route else None
-    if plan and not task.language:
-        language = plan.language
+    explicit = next((name for name in ("Hindi", "Kannada", "English")
+                     if "in " + name.lower() in q.lower()), None)
+    previous = None
+    if conversational and task.conversation_id:
+        get_conversation(db, mid, task.conversation_id)
+        prior = db.scalar(select(AgentRun).where(
+            AgentRun.merchant_id == mid, AgentRun.requested_by_user_id == uid,
+            AgentRun.conversation_id == task.conversation_id, AgentRun.status == "succeeded",
+        ).order_by(AgentRun.completed_at.desc()).limit(1))
+        if prior:
+            primary = (prior.tool_metadata or {}).get("primary") or prior.agent_name
+            previous = next((k for k in a.AGENTS if a.NAMES[k] == primary), None)
+    plan = None
+    status = "local_only"
+    if conversational and provider and actor.user.email.endswith("@arthos-demo.invalid"):
+        plan = provider.route(q, explicit or language, previous)
+        status = provider.status
+    language = explicit or task.language or (plan.language if plan else language)
     cid = task.conversation_id or create_conversation(db, mid, created_by_user_id=uid,
                                                        language=language).id
     add_message(db, mid, cid, q, sender_user_id=uid, language=language)
@@ -68,21 +83,12 @@ def execute(db, actor, task, agent=None, route=None):
     selected = a.classify(q) if voice else [agent]
     mode = "deterministic"
     if voice and plan:
-        selected = list(dict.fromkeys(selected + plan.agents))
-        focus = {"cash":"finance", "profit":"finance", "growth":"growth", "collection":"recovery"}.get(plan.focus)
-        if focus in selected:
-            selected.remove(focus)
-            selected.insert(0, focus)
+        if task.invoice_id and "recovery" not in selected:
+            raise ServiceValidationError("Select recovery to request a reminder")
+        selected = list(dict.fromkeys(plan.agents + selected))
         mode = "Gemini routing · validated templates"
-    if voice and not selected and task.conversation_id:
-        # Only reuse an analytical topic. Never replay an invoice ID or an action.
-        prior = db.scalar(select(AgentRun).where(
-            AgentRun.merchant_id == mid, AgentRun.requested_by_user_id == uid,
-            AgentRun.conversation_id == cid, AgentRun.status == "succeeded",
-        ).order_by(AgentRun.completed_at.desc()).limit(1))
-        if prior:
-            primary = (prior.tool_metadata or {}).get("primary") or prior.agent_name
-            selected = [k for k in a.AGENTS if a.NAMES[k] == primary]
+    elif voice and not selected and previous:
+        selected = [previous]
     if not selected:
         selected = [task.page if task.page in a.AGENTS else "finance"]
     if task.invoice_id and "recovery" not in selected:
@@ -98,6 +104,8 @@ def execute(db, actor, task, agent=None, route=None):
             with db.begin_nested():
                 result = a.AGENTS[key](db, mid)
                 answer = a.explain(key, result, language)
+                if plan and key == "finance" and plan.focus == "cash":
+                    answer = a.cash_explanation(result, language) + " " + answer
                 if draft:
                     services.append("reminder")
                     result["draft"] = a.reminder(db, mid, run, task.invoice_id, language)
@@ -118,10 +126,10 @@ def execute(db, actor, task, agent=None, route=None):
         if tip:
             answers.append(tip)
         services = ["classify", "explain"] + (["Gemini.route"] if plan else [])
-        finish(voice, services, dict(runs=ids, mode=mode), failed)
+        finish(voice, services, dict(runs=ids, mode=mode, provider_status=status), failed)
         voice.tool_metadata = {**voice.tool_metadata, "primary": a.NAMES[selected[0]]}
     content = "\n\n".join(answers)
     add_message(db, mid, cid, content, role="assistant", language=language,
                 agent_run_id=voice.id if voice else ids[0])
     return dict(conversation_id=cid, answer=content, language=language, results=findings,
-                mode=mode, failed=failed, run_ids=ids, synthetic=True)
+                mode=mode, provider_status=status, failed=failed, run_ids=ids, synthetic=True)

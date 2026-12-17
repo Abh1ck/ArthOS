@@ -16,22 +16,42 @@ type Issue = {
 }
 export type Evidence = {
   outcome: string
-  claim: { reference: string; amount_paise: number; claimed_status: string; claimed_date: string }
+  claim: {
+    reference: string | null
+    amount_paise: number | null
+    claimed_status: string | null
+    claimed_date: string | null
+    sender?: string | null
+    recipient?: string | null
+  }
+  missing?: string[]
   existing_receipts: string[]
   candidates: { transaction_id: string; status: string; amount_paise: number }[]
   allocations: { transaction_id: string; invoice_number: string; invoice_id: string; amount_paise: number }[]
   settlements: { item_id: string; transaction_id: string; id: string; status: string; amount_paise: number }[]
 }
 export function Findings({ result: r }: { result: Evidence }) {
+  const fields: Record<string, string> = {
+    reference: 'Reference', amount_paise: 'Amount ₹', claimed_date: 'Date',
+    claimed_status: 'Claimed status', sender: 'Sender', recipient: 'Recipient',
+  }
   return (
     <div className="voice-response">
       <strong>
         {r.claim.reference} · {t(r.outcome.replaceAll('_', ' '))}
       </strong>
       <p>
-        {t('Claim')} {money(r.claim.amount_paise)} {r.claim.claimed_date} {r.claim.claimed_status} ·{' '}
-        {r.existing_receipts.length} {t('stored receipt(s) with this reference. Check for reuse.')}
+        {t('Claim')} {r.claim.amount_paise == null ? '—' : money(r.claim.amount_paise)}{' '}
+        {r.claim.claimed_date} {r.claim.claimed_status}
       </p>
+      {r.claim.sender && <p>{t('Sender')} · {r.claim.sender}</p>}
+      {r.claim.recipient && <p>{t('Recipient')} · {r.claim.recipient}</p>}
+      {!!r.missing?.length && (
+        <p>{t('Missing or unclear')} · {r.missing.map((field) => t(fields[field])).join(', ')}</p>
+      )}
+      {r.outcome !== 'incomplete' && (
+        <p>{r.existing_receipts.length} {t('stored receipt(s) with this reference. Check for reuse.')}</p>
+      )}
       {r.candidates.map((tx) => (
         <p key={tx.transaction_id}>
           {t('Ledger')} {money(tx.amount_paise)} · {t(tx.status)} · {tx.transaction_id}
@@ -42,7 +62,9 @@ export function Findings({ result: r }: { result: Evidence }) {
           {t('Invoice')} {a.invoice_number} · {money(a.amount_paise)}
         </p>
       ))}
-      {r.settlements.length ? (
+      {r.outcome === 'incomplete' ? (
+        <p>{t('Enter the claim manually.')}</p>
+      ) : r.settlements.length ? (
         r.settlements.map((s) => (
           <p key={s.item_id}>
             {t('Settlement')} {s.id} · {t(s.status)} · {money(s.amount_paise)}

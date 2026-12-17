@@ -1,5 +1,12 @@
 # Project progress
 
+## Phase 9B.1 · 17 December 2026
+
+- Updated backend services providers.py, orchestrator.py and agents.py plus api/v1/agent_routes.py. Used a compatible JSON schema with strict local parsing, bounded retries, scoped context, explicit language selection and safe diagnostics. The live model selected financial analysis, collection priorities, settlement checks, receipt risk and growth through Munshi and the voice coordinator. Speech hardware was outside the REST rehearsal.
+- SecurityPage.tsx, ReconciliationPage.tsx and phrases.ts add synthetic confirmation and show missing or visible receipt fields. A synthetic ₹41,016.91 receipt matched one transaction and all six visible fields. A ₹4,999 claim had no match and omitted date, status, sender and recipient. Both returned verified=false.
+- Added test_gemini.py and SecurityPage.test.tsx. 63 backend tests passed including simulated failure conditions and tenant checks. 22 frontend tests, tsc, lint and build passed. TestClient deprecation and bundle-size warnings remain. Revalidated the original 71d7165c…dd7ee002 seed. Updated README, configuration, demo and state notes. No provider settings or secrets changed.
+- Next, restart the existing launcher and verify the receipt confirmation and physical speech on the presentation device. Live testing used a temporary seeded database and synthetic inputs. No additional integration is authorized.
+
 ## Phase 9A · 17 December 2026
 
 - Checked the six reports against Sharma Electronics. In backend/app/services, agents.py adds period comparisons and evidence, orchestrator.py adds scoped topic fallback, and providers.py returns linked invoice and settlement item identifiers. api/v1/actions.py adds customer payment history. Existing financial formulas, schema and dataset are unchanged.

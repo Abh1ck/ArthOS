@@ -1,4 +1,36 @@
 export const phrases:Record<string,[string,string]> = {
+ "Send this synthetic receipt to Gemini? Never upload personal data.": [
+  "यह काल्पनिक रसीद Gemini को भेजें? निजी जानकारी कभी अपलोड न करें।",
+  "ಈ ಮಾದರಿ ರಸೀದಿಯನ್ನು Gemini ಗೆ ಕಳುಹಿಸಬೇಕೇ? ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಡಿ."
+ ],
+ "Sender": [
+  "प्रेषक",
+  "ಕಳುಹಿಸಿದವರು"
+ ],
+ "Recipient": [
+  "प्राप्तकर्ता",
+  "ಸ್ವೀಕರಿಸಿದವರು"
+ ],
+ "Missing or unclear": [
+  "गायब या अस्पष्ट",
+  "ಕಾಣೆಯಾಗಿದೆ ಅಥವಾ ಅಸ್ಪಷ್ಟ"
+ ],
+ "incomplete": [
+  "अधूरा",
+  "ಅಪೂರ್ಣ"
+ ],
+ "Enter the claim manually.": [
+  "विवरण स्वयं दर्ज करें।",
+  "ವಿವರಗಳನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ."
+ ],
+ "Extraction unavailable. Enter claim manually.": [
+  "जानकारी पढ़ना संभव नहीं। विवरण स्वयं दर्ज करें।",
+  "ಮಾಹಿತಿ ಓದಲು ಸಾಧ್ಯವಿಲ್ಲ. ವಿವರಗಳನ್ನು ಕೈಯಾರೆ ನಮೂದಿಸಿ."
+ ],
+ "Gemini routing · validated templates": [
+  "Gemini चयन · जाँचे गए प्रारूप",
+  "Gemini ಆಯ್ಕೆ · ಪರಿಶೀಲಿಸಿದ ಮಾದರಿಗಳು"
+ ],
  "Your business.": [
   "आपका कारोबार।",
   "ನಿಮ್ಮ ವ್ಯಾಪಾರ."

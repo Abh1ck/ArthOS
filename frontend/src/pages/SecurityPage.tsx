@@ -13,7 +13,11 @@ type Receipt = {
   review: { review_result: string }
 }
 export function SecurityPage() {
-  const q = useApi<{ receipts: Receipt[]; summary: { open_alert_count: number } }>('/analysis/security')
+  const q = useApi<{
+    alerts: { receipt_id: string | null; severity: string; alert_type: string; status: string }[]
+    receipts: Receipt[]
+    summary: { open_alert_count: number }
+  }>('/analysis/security')
   const status = useApi<{ gemini: string }>('/integrations')
   const check = useMutation({
     mutationFn: async (body: File | object) => {
@@ -77,17 +81,21 @@ export function SecurityPage() {
           />
         </label>
         {check.isPending && <p>{t('Checking…')}</p>}
-        {check.error && <p role="alert">{check.error.message}</p>}
+        {check.error && <p role="alert">{t(check.error.message)}</p>}
         {check.data && <Findings result={check.data} />}
       </Panel>
       <Panel title={t('Open alerts') + ' · ' + q.data.summary.open_alert_count}>
         <Grid
-          labels={['Reference', 'Claim', 'Comparison', 'Reuse', 'Action']}
+          labels={['Reference', 'Claim', 'Comparison', 'Reuse', 'Alerts', 'Action']}
           rows={q.data.receipts.map((r) => [
             r.extracted_reference || r.id,
             money(r.extracted_amount_paise),
             r.review.review_result.replaceAll('_', ' '),
-            r.repeated ? 'Repeated' : '—',
+            r.repeated ? t('Repeated') : '—',
+            q.data.alerts
+              .filter((a) => a.receipt_id === r.id)
+              .map((a) => [t(a.alert_type.replaceAll('_', ' ')), t(a.severity), t(a.status)].join(' · '))
+              .join(', ') || '—',
             <Button
               key="action"
               disabled={!r.extracted_reference || check.isPending}

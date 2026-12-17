@@ -65,7 +65,7 @@ def walkthrough(ws, secret):
         time.sleep(.4)
     def capture(name):
         import base64
-        folder=Path("../docs/qa")
+        folder=Path("../docs/qa/phase9a")
         folder.mkdir(parents=True,exist_ok=True)
         (folder/(name+".jpg")).write_bytes(base64.b64decode(cdp("Page.captureScreenshot",format="jpeg",quality=78)["data"]))
     js("location.href='http://127.0.0.1:5187/'")
@@ -120,7 +120,10 @@ def walkthrough(ws, secret):
     click(".send-button")
     for text in ("12,000", "70,000", "8,000", "15,000", "7,000", "2,500"):
         see(text)
-    page("recovery")
+    click(".launcher")
+    enter(".popup textarea","Prepare a customer payment reminder")
+    click(".popup form button:last-child")
+    wait_for(lambda:js("location.pathname==='/recovery'"))
     see("Draft for approval")
     wait_for(lambda:js("document.querySelector('#reminders')?.options.length>1"))
     for idx in range(1,1+min(80,js("document.querySelector('#reminders').options.length-1"))):
@@ -128,7 +131,9 @@ def walkthrough(ws, secret):
         if js("document.body.innerText.includes('Consent recorded')"):
             break
     see("Consent recorded")
-    click(".schedule button")
+    click(".schedule details summary")
+    see("Customer payment history")
+    click(".schedule .row button")
     see("Call simulation")
     enter(".schedule input[placeholder]","Main paanch din baad payment karunga")
     click(".schedule .wide.stack button")
@@ -148,6 +153,9 @@ def walkthrough(ws, secret):
     see("2,500")
     click("tbody button")
     see("Settlement evidence")
+    see("DEMO-SH-invoice-0547-payment")
+    see("Save review")
+    assert js("!document.querySelector('select[name=decision] option[value=matched]')")
     page("security")
     see("4,999")
     js("[...document.querySelectorAll('tbody tr')].find(r=>r.innerText.includes('4,999')).querySelector('button').click()")
@@ -159,6 +167,8 @@ def walkthrough(ws, secret):
     see("unverified-demo")
     page("growth")
     see("Product profitability")
+    see("Performance comparisons")
+    see("5,28,288.17")
     click(".filter-toolbar button")
     see("deterministic")
     page("voice")
@@ -188,6 +198,26 @@ def walkthrough(ws, secret):
         if route in ("assistant","recovery"):
             capture(route+"-mobile")
         assert js("!!document.querySelector('.launcher')")
+    size(1440)
+    click(".launcher")
+    enter(".popup textarea","Change language to Hindi")
+    click(".popup form button:last-child")
+    see("Save changes")
+    js("[...document.querySelectorAll('.popup button')].find(e=>e.innerText.includes('Hindi')).click()")
+    wait_for(lambda:js("document.documentElement.lang==='hi'"))
+    click(".launcher")
+    js("location.reload()")
+    wait_for(lambda:js("document.querySelector('.topbar select')?.value==='Hindi'"))
+    for lang,code in [("Hindi","hi"),("Kannada","kn"),("English","en")]:
+        js("(()=>{let e=document.querySelector('.topbar select');e.value='"+lang+"';e.dispatchEvent(new Event('change',{bubbles:true}))})()")
+        wait_for(lambda:js("document.documentElement.lang")==code)
+        for route in ["finance","recovery","reconciliation","security","growth","voice"]:
+            page(route)
+            wait_for(lambda:js("location.pathname==='/"+route+"' && !!document.querySelector('.page-container .panel')"))
+            for width in (1440,390):
+                size(width)
+                assert js("document.documentElement.scrollWidth<=innerWidth && !!document.querySelector('.launcher')"),(lang,route,width)
+    print("36 agent route, language and viewport checks passed",flush=True)
     size(1440)
     click(".app-footer button")
     click("details summary")

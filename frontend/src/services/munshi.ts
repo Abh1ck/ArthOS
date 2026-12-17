@@ -13,6 +13,14 @@ export function command(query: string) {
     openPayment(query.match(/^(.+?)\s+ne\s/i)?.[1] || query.match(/find customer\s+(.+)$/i)?.[1] || '', query)
     return true
   }
+  if (
+    /draft (?:a |an )?(?:payment )?reminder|prepare (?:a )?(?:customer )?(?:payment )?reminder|schedule reminder|send reminder|अनुस्मारक|ಜ್ಞಾಪನೆ/i.test(
+      query,
+    )
+  ) {
+    window.dispatchEvent(new Event('reminder'))
+    return true
+  }
   if (/profile|प्रोफ़ाइल|ಪ್ರೊಫೈಲ್|change language|switch language|bhasha|भाषा|ಭಾಷೆ/i.test(query)) {
     window.dispatchEvent(new CustomEvent('preference', { detail: query }))
     return true

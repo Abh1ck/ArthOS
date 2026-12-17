@@ -74,6 +74,15 @@ def execute(db, actor, task, agent=None, route=None):
             selected.remove(focus)
             selected.insert(0, focus)
         mode = "Gemini routing · validated templates"
+    if voice and not selected and task.conversation_id:
+        # Only reuse an analytical topic. Never replay an invoice ID or an action.
+        prior = db.scalar(select(AgentRun).where(
+            AgentRun.merchant_id == mid, AgentRun.requested_by_user_id == uid,
+            AgentRun.conversation_id == cid, AgentRun.status == "succeeded",
+        ).order_by(AgentRun.completed_at.desc()).limit(1))
+        if prior:
+            primary = (prior.tool_metadata or {}).get("primary") or prior.agent_name
+            selected = [k for k in a.AGENTS if a.NAMES[k] == primary]
     if not selected:
         selected = [task.page if task.page in a.AGENTS else "finance"]
     if task.invoice_id and "recovery" not in selected:
@@ -110,6 +119,7 @@ def execute(db, actor, task, agent=None, route=None):
             answers.append(tip)
         services = ["classify", "explain"] + (["Gemini.route"] if plan else [])
         finish(voice, services, dict(runs=ids, mode=mode), failed)
+        voice.tool_metadata = {**voice.tool_metadata, "primary": a.NAMES[selected[0]]}
     content = "\n\n".join(answers)
     add_message(db, mid, cid, content, role="assistant", language=language,
                 agent_run_id=voice.id if voice else ids[0])

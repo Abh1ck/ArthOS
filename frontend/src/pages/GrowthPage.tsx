@@ -1,3 +1,4 @@
+import { t } from '../i18n'
 import { Panel, Metric } from '../components/ui'
 import { money, useApi } from '../services/api'
 import { PageHeader } from './shared'
@@ -9,7 +10,15 @@ type Period = {
   product_performance: Product[]
   revenue_by_day: { day: string; revenue_paise: number }[]
 }
+type Comparison = {
+  start: string
+  end: string
+  revenue_paise: number
+  expenses_paise: number
+  profit_paise: number | null
+}
 type Growth = {
+  periods: Comparison[]
   explanation: string
   current: Period
   previous: Period
@@ -46,6 +55,20 @@ export function GrowthPage() {
           />
         </Panel>
       </div>
+      <Panel title="Performance comparisons">
+        <Grid
+          labels={['Period', 'Revenue', 'Operating expenses', 'Operating profit']}
+          rows={d.periods.map((p) => [
+            p.start + ' → ' + p.end,
+            money(p.revenue_paise),
+            money(p.expenses_paise),
+            money(p.profit_paise),
+          ])}
+        />
+        {d.periods.some((p) => p.profit_paise === null) && (
+          <p className="pad">{t('Profit unavailable without recorded costs')}</p>
+        )}
+      </Panel>
       <Panel title="Product profitability">
         <Grid
           labels={['Product', 'Units', 'Revenue', 'Gross profit']}

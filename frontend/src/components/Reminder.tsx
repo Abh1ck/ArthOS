@@ -2,9 +2,42 @@ import { useEffect, useState } from 'react'
 import { Phone, Mail, MessageSquare } from 'lucide-react'
 import { money, request, useApi, cache } from '../services/api'
 import { problem } from '../services/owner'
-import { t, languages, locales } from '../i18n'
+import { t, languages, locales, useLocale } from '../i18n'
 import { Panel, Button, Status } from './ui'
+import { Grid } from '../pages/workspace'
 import type { Language } from '../types'
+
+type Receipt = {
+  occurred_at: string
+  provider_reference: string | null
+  amount_paise: number
+  status: string
+}
+function CustomerHistory({ invoice }: { invoice: string }) {
+  const q = useApi<Receipt[]>('/dues/' + invoice + '/history')
+  return (
+    <details className="wide">
+      <summary>{t('Customer payment history')}</summary>
+      {q.error ? (
+        <Button type="button" onClick={() => void q.refetch()}>
+          {t('Retry')}
+        </Button>
+      ) : !q.data ? (
+        t('Loading…')
+      ) : (
+        <Grid
+          labels={['Date', 'Reference', 'Amount', 'Status']}
+          rows={q.data.map((p) => [
+            p.occurred_at.slice(0, 10),
+            p.provider_reference || '—',
+            money(p.amount_paise),
+            p.status,
+          ])}
+        />
+      )}
+    </details>
+  )
+}
 
 type Due = {
   id: string
@@ -142,6 +175,7 @@ export function Reminder() {
               })
             }}
           >
+            <CustomerHistory invoice={id} />
             <div className="wide row">
               {[Phone, MessageSquare, Mail].map((Icon, i) => {
                 const value = ['phone', 'sms', 'email'][i]
@@ -292,7 +326,10 @@ export function Reminder() {
             </strong>
             <Status>{h.status}</Status>
             <time>
-              {new Date(h.next_at || h.when).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST
+              {new Date(h.next_at || h.when).toLocaleString(locales[useLocale.getState().language], {
+                timeZone: 'Asia/Kolkata',
+              })}{' '}
+              IST
             </time>
             <p>{h.draft}</p>
             <p>

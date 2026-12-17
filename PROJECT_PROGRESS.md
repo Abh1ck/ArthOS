@@ -1,5 +1,12 @@
 # Project progress
 
+## Phase 9A · 17 December 2026
+
+- Checked the six reports against Sharma Electronics. In backend/app/services, agents.py adds period comparisons and evidence, orchestrator.py adds scoped topic fallback, and providers.py returns linked invoice and settlement item identifiers. api/v1/actions.py adds customer payment history. Existing financial formulas, schema and dataset are unchanged.
+- Connected the existing reconciliation decision API to the queue, exposed per-receipt alerts, expanded Growth and Recovery, shared the reminder command and browser speech boundary, localized new controls and wired specialist results to conversation history. Kept existing charts, styles and animations.
+- Ran pytest on isolated databases including tests/test_phase9a.py, the actual stdio MCP client in test_agents.py and session expiry in test_workspace.py. 54 passed versus 52 before. Vitest including VoicePage.test.tsx passed 21 versus 19. TypeScript, Oxlint, production build, Alembic history/current/check and read-only fixture validation passed. Edge scripts/demo_smoke.py passed 30 dashboard and 36 specialist combinations plus workflow checks. Protocol success was checked by tool name and evidence field. The full UI language matrix was checked for overflow and launcher availability, not every label or device interaction.
+- See docs/DEMO_READINESS.md and docs/EXTERNAL_CONFIGURATION.md. Next perform credentialed tests only when the developer enables them. No secrets were added. Warnings about bundle size and the Starlette test client remain.
+
 ## Submission preparation · 17 December 2026
 
 Reviewed the working tree, index and eight reachable commits for sensitive paths and credential patterns. Updated README, backend setup, architecture, schema, REST, agents and demo notes. Selected seven existing QA captures and captured Finance and Recovery on an isolated synthetic database for assets/screenshots. The app source, dependencies, original fixture and persistent workspace stayed frozen. The two test suites passed (52 backend and 19 frontend), as did Oxlint, production build and fixed-date fixture reproduction. The prior 30-combination dashboard run remains the browser matrix of record. No fresh dependency installation or live provider verification was attempted. Next supply the submission destination and video if required.

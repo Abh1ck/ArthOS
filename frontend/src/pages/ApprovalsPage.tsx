@@ -1,4 +1,4 @@
-import { t } from '../i18n'
+import { t, locales, useLocale } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Panel, Status, EmptyState } from '../components/ui'
 import { cache, request, useApi, type Page } from '../services/api'
@@ -19,6 +19,9 @@ type Approval = {
   }
 }
 export function ApprovalsPage() {
+  const locale = locales[useLocale((s) => s.language)]
+  const format = (value: string) =>
+    new Date(value).toLocaleString(locale, { timeZone: 'Asia/Kolkata' }) + ' IST'
   const q = useApi<Page<Approval>>('/approvals?page_size=100')
   const decision = useMutation({
     mutationFn: async ({ id, decision }: { id: string; decision: string }) => {
@@ -51,11 +54,12 @@ export function ApprovalsPage() {
                   <p>{a.action_payload.preview || JSON.stringify(a.action_payload)}</p>
                   {a.action_payload.when && (
                     <p>
-                      {a.action_payload.number} · {a.action_payload.channel} · {a.action_payload.when} ·{' '}
-                      {a.action_payload.interval_days}d × {a.action_payload.limit}
+                      {a.action_payload.number} · {t(a.action_payload.channel || '')} ·{' '}
+                      {format(a.action_payload.when)} · {a.action_payload.interval_days}d ×{' '}
+                      {a.action_payload.limit}
                     </p>
                   )}
-                  <small>{new Date(a.requested_at).toLocaleString()}</small>
+                  <small>{format(a.requested_at)}</small>
                 </div>
                 <Status>{a.status}</Status>
                 {pending && (

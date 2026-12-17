@@ -1,4 +1,5 @@
 import { t, useLocale } from '../i18n'
+import { chooseThread } from '../services/munshi'
 import { useState, type ReactNode } from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
@@ -40,7 +41,7 @@ export function Activity({ runs }: { runs: Run[] }) {
               {r.details.approval_required ? ' · Human approval required' : ''}
             </p>
             <small>
-              {r.details.task} · {new Date(r.started).toLocaleString()} –{' '}
+              {t(r.details.task)} · {new Date(r.started).toLocaleString()} –{' '}
               {new Date(r.completed).toLocaleTimeString()}
             </small>
           </div>
@@ -54,7 +55,10 @@ export function Activity({ runs }: { runs: Run[] }) {
 }
 export function AgentPanel({ agent }: { agent?: string }) {
   const { language } = useLocale()
-  const run = useMutation({ mutationFn: (key: string) => chat('Review ' + key, language, undefined, key) })
+  const run = useMutation({
+    mutationFn: (key: string) => chat(t('Review') + ' ' + t(key), language, undefined, key),
+    onSuccess: (reply) => chooseThread(reply.conversation_id),
+  })
   return (
     <Panel title={agent ? 'Agent analysis' : 'Your AI team'}>
       <div className="filter-toolbar">

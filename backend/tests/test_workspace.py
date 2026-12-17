@@ -41,6 +41,12 @@ def test_owner_isolation(api_client):
     assert post("/auth/logout",{}).status_code==200
     assert client.get(base+"/me").status_code==401
     assert post("/auth/google/start",{}).status_code==503
+    from app.models.workspace import sessions
+    client.headers.update(_auth(post("/auth/login",creds).json()["access_token"]))
+    with client.app.state.session_factory() as db:
+        db.execute(sessions.update().values(expires=utc_now()-timedelta(minutes=1)))
+        db.commit()
+    assert client.get(base+"/profile").status_code==401
 
 
 def test_owner_commands(api_client):

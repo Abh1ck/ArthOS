@@ -86,7 +86,7 @@ export function RecoveryPage() {
               money(p.outstanding_paise),
               p.open_promise_count,
               <Button key="action" disabled={draft.isPending} onClick={() => draft.mutate(p.invoice_id)}>
-                {draft.isPending ? 'Preparing…' : t('Draft for approval')}
+                {draft.isPending ? t('Preparing…') : t('Draft for approval')}
               </Button>,
             ])}
         />

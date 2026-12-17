@@ -1,5 +1,14 @@
 # Next steps
 
+## Phase 9B · developer configuration
+
+1. Restart the existing launcher and rehearse [the local sequence](docs/DEMO_READINESS.md) without credentials. Preserve the seeded database and edited workspace.
+2. Follow [the configuration matrix](docs/EXTERNAL_CONFIGURATION.md) for Gemini routing, image extraction and optional Google sign-in. Test one integration at a time using synthetic data. Do not commit configuration.
+3. Verify real microphone permissions and playback on the presentation machine. Sarvam and outbound channels require code and explicit provider selection first. The local schedule does not dispatch.
+4. Continue native-language and accessibility review, especially raw evidence and failure states. Keep demo and provider status distinct.
+
+## Earlier Phase 8 checklist
+
 First open the seeded workspace in Hindi and Kannada. Exercise transaction filters, approval payloads, error paths, recovery history and assistant screen-reader labels. Move remaining user-facing literals into phrases.ts, localize API status codes and date formats, and add regression checks without translating identifiers. Then check mobile keyboard focus, physical audio and a real Google callback on the presentation device. Do not enable live messaging, calling or payment providers without separate authorization.
 
 

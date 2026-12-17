@@ -78,17 +78,32 @@ def test_mcp(api_client):
             async with stdio_client(params) as streams, ClientSession(*streams) as session:
                 await session.initialize()
                 tools = (await session.list_tools()).tools
-                assert len(tools) == 20
+                fields = {
+                    "get_financial_summary":"cash_balance_paise", "get_cash_flow_forecast":"month",
+                    "get_profit_report":"net_operating_profit_paise","get_upcoming_obligations":"due_at",
+                    "get_overdue_invoices":"days_overdue","get_recovery_priorities":"potential_paise",
+                    "get_payment_promises":"promised_for","draft_payment_reminder":"approval_id",
+                    "get_reconciliation_summary":"discrepancy_paise","investigate_settlement":"record_id",
+                    "match_payment_reference":"allocations","verify_payment_claim":"verified",
+                    "get_security_alerts":"alert_type","analyze_receipt_metadata":"review_result",
+                    "get_product_profitability":"product_performance","get_sales_trends":"periods",
+                    "get_growth_insights":"repeat_customers","get_pending_approvals":"action_type",
+                    "create_approval_request":"approval_id","get_agent_activity":"details",
+                }
+                assert len(tools) == 20 and {tool.name for tool in tools} == set(fields)
                 def get(path):
                     return client.get("/api/v1/analysis/"+path, headers=_auth(token)).json()
                 invoice = get("recovery")["priorities"][0]["invoice_id"]
                 record = get("reconciliation")["report"]["exceptions"][0]
                 args = dict(invoice_id=invoice, record_id=record["record_id"],
                             reference=record["provider_reference"] or "unknown", amount_paise=499900)
-                for tool in tools:
+                # Execute a draft first so activity and approvals have protocol-generated records.
+                for tool in sorted(tools, key=lambda tool: tool.name != "draft_payment_reminder"):
                     response = await session.call_tool(tool.name,
                         {k:args[k] for k in tool.inputSchema.get("required",[])})
                     assert not response.isError, (tool.name,response.content)
+                    assert fields[tool.name] in str(response.content), tool.name
+                    print("MCP OK",tool.name)
                     if tool.name=="get_financial_summary":
                         assert "5000000" in str(response.content)
         asyncio.run(verify())

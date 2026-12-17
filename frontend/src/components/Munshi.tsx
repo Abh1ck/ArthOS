@@ -9,7 +9,7 @@ import { t, locales, useLocale, languages } from '../i18n'
 import { chat, useApi, type Page } from '../services/api'
 import { type Owner, details, saveProfile, problem } from '../services/owner'
 import { Payment } from './Payment'
-import type { Browser, Recognition } from '../pages/VoicePage'
+import { speech, type Recognition } from '../services/speech'
 import { Button } from './ui'
 
 type Conversation = { id: string; title: string; messages: { role: string; content: string }[] }
@@ -34,15 +34,14 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
   const answer = messages.filter((x) => x.role === 'assistant').at(-1)?.content
   const mic = useRef<Recognition | null>(null),
     end = useRef<HTMLDivElement>(null)
-  const browser = window as Browser,
-    Engine = browser.SpeechRecognition || browser.webkitSpeechRecognition
+  const Engine = speech.recognition()
   useEffect(() => {
     sessionStorage.setItem('welcome', '1')
     const timer = setTimeout(() => greet(false), 6500)
     return () => {
       clearTimeout(timer)
       mic.current?.abort()
-      window.speechSynthesis?.cancel()
+      speech.playback()?.cancel()
       chooseThread()
     }
   }, [])
@@ -60,6 +59,11 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
       browse(false)
       fail('')
     }
+    function reminder() {
+      hide()
+      navigate('/recovery#reminders')
+      document.getElementById('reminders')?.focus()
+    }
     function preference(e: Event) {
       toggle(true)
       greet(false)
@@ -68,16 +72,18 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
       void submit((e as CustomEvent<string>).detail)
     }
     window.addEventListener('payment', start)
+    window.addEventListener('reminder', reminder)
     window.addEventListener('preference', preference)
     return () => {
       window.removeEventListener('payment', start)
+      window.removeEventListener('reminder', reminder)
       window.removeEventListener('preference', preference)
     }
   })
   function hide() {
     greet(false)
     toggle(false)
-    window.speechSynthesis?.cancel()
+    speech.playback()?.cancel()
     mic.current?.abort()
   }
   function reset() {
@@ -96,7 +102,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
       mic.current?.stop()
       return
     }
-    window.speechSynthesis?.cancel()
+    speech.playback()?.cancel()
     fail('')
     try {
       const r = new Engine()
@@ -119,18 +125,18 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
     }
   }
   function speak(text: string) {
-    if (!window.speechSynthesis) return
-    window.speechSynthesis.cancel()
+    if (!speech.playback()) return
+    speech.playback()?.cancel()
     if (state === 'Speaking') {
       status('Ready')
       return
     }
-    const u = new SpeechSynthesisUtterance(text)
+    const u = speech.utterance(text)
     u.lang = locales[language]
     u.onend = () => status('Ready')
     u.onerror = () => status('Error')
     status('Speaking')
-    window.speechSynthesis.speak(u)
+    speech.playback()?.speak(u)
   }
   async function submit(text: string) {
     if (!text.trim() || state === 'Processing' || state === 'Listening') return
@@ -154,11 +160,6 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
     if (/change language|switch language|bhasha|भाषा|ಭಾಷೆ/i.test(text)) {
       hide()
       profile()
-      return
-    }
-    if (/draft reminder|schedule reminder|send reminder|अनुस्मारक|ಜ್ಞಾಪನೆ/i.test(text)) {
-      hide()
-      navigate('/recovery#reminders')
       return
     }
     if (command(text)) return
@@ -360,7 +361,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                   <button
                     type="button"
                     className="icon-button"
-                    disabled={muted || !answer || !window.speechSynthesis}
+                    disabled={muted || !answer || !speech.playback()}
                     aria-label={t(state === 'Speaking' ? 'Stop playback' : 'Read aloud')}
                     onClick={() => answer && speak(answer)}
                   >
@@ -371,7 +372,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                     aria-pressed={muted}
                     onClick={() => {
                       mute(!muted)
-                      window.speechSynthesis?.cancel()
+                      speech.playback()?.cancel()
                       status('Ready')
                     }}
                     disabled={state === 'Processing'}

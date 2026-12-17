@@ -1,5 +1,14 @@
 # Known limitations
 
+## Phase 9A limitations
+
+- The fallback remembers the previous analytical topic for an unclassified follow-up. It does not infer arbitrary customer references or silently execute actions. A specialist generally supplies the same summary for different questions, with detailed evidence on its page.
+- Comparisons use six existing P&L calculations. A combined turn may take several seconds on the full fixture. A missing cost makes comparison profit unavailable. The forecast stays anchored to the scenario date. A new owner has no seeded data.
+- Alert review presents evidence only. It does not adjudicate fraud or resolve a provider dispute. Reconciliation review can change the local queue and should be demonstrated on a disposable workspace.
+- The typed call simulation, schedule status and provider boundaries are described in [the demo guide](docs/DEMO_READINESS.md). No real speech hardware or external account was tested. Automated browser checks cover layout and selected actions, not exhaustive language quality.
+
+## Earlier limitations
+
 Phase 8 still needs complete language coverage of backend diagnostics, historical evidence, formatting and some controls. Existing messages and merchant identifiers retain their original content. Google OAuth needs real credentials and a live test. Browser recognition is locale-hinted and detection uses the returned transcript. The scheduler has no delivery worker or real-time phone agent. Typed simulation can propose a date and record schedule notes. No provider verification or live transfer occurs. See [Phase 8](docs/PHASE8.md).
 
 

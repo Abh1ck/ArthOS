@@ -1,10 +1,11 @@
 import { t } from '../i18n'
 import { useMutation } from '@tanstack/react-query'
 import { Button, Metric, Panel } from '../components/ui'
-import { request, useApi, money } from '../services/api'
+import { cache, request, useApi, money } from '../services/api'
 import { PageHeader } from './shared'
 import { AgentPanel, Grid, Loading } from './workspace'
 type Issue = {
+  record_id: string
   provider_reference: string
   status: string
   transaction_amount_paise: number
@@ -18,14 +19,14 @@ export type Evidence = {
   claim: { reference: string; amount_paise: number; claimed_status: string; claimed_date: string }
   existing_receipts: string[]
   candidates: { transaction_id: string; status: string; amount_paise: number }[]
-  allocations: { invoice_id: string; amount_paise: number }[]
-  settlements: { id: string; status: string; amount_paise: number }[]
+  allocations: { transaction_id: string; invoice_number: string; invoice_id: string; amount_paise: number }[]
+  settlements: { item_id: string; transaction_id: string; id: string; status: string; amount_paise: number }[]
 }
 export function Findings({ result: r }: { result: Evidence }) {
   return (
     <div className="voice-response">
       <strong>
-        {r.claim.reference} · {r.outcome.replaceAll('_', ' ')}
+        {r.claim.reference} · {t(r.outcome.replaceAll('_', ' '))}
       </strong>
       <p>
         {t('Claim')} {money(r.claim.amount_paise)} {r.claim.claimed_date} {r.claim.claimed_status} ·{' '}
@@ -37,14 +38,14 @@ export function Findings({ result: r }: { result: Evidence }) {
         </p>
       ))}
       {r.allocations.map((a) => (
-        <p key={a.invoice_id}>
-          {t('Invoice')} {a.invoice_id} · {money(a.amount_paise)}
+        <p key={a.transaction_id + a.invoice_id}>
+          {t('Invoice')} {a.invoice_number} · {money(a.amount_paise)}
         </p>
       ))}
       {r.settlements.length ? (
         r.settlements.map((s) => (
-          <p key={s.id}>
-            {t('Settlement')} {s.id} · {s.status} · {money(s.amount_paise)}
+          <p key={s.item_id}>
+            {t('Settlement')} {s.id} · {t(s.status)} · {money(s.amount_paise)}
           </p>
         ))
       ) : (
@@ -69,6 +70,23 @@ export function ReconciliationPage() {
         amount_paise: r.settlement_amount_paise,
       }),
   })
+  const review = useMutation({
+    mutationFn: async ({ issue, item, notes }: { issue: Issue; item?: string; notes: string }) => {
+      await request('/reconciliation/' + issue.record_id + '/review', {
+        decision: item ? 'matched' : 'ignored',
+        settlement_item_id: item,
+        notes,
+      })
+    },
+    onSuccess: async () => {
+      check.reset()
+      await cache.invalidateQueries()
+    },
+  })
+  const issue = check.variables
+  const match = check.data?.settlements.find(
+    (s) => s.transaction_id === issue?.transaction_id && s.amount_paise === issue.transaction_amount_paise,
+  )
   if (!q.data) return <Loading queries={[q]} />
   const d = q.data
   return (
@@ -84,10 +102,43 @@ export function ReconciliationPage() {
         <Metric label="Exceptions" value={String(d.exception_count)} />
         <Metric label="Variance" value={money(d.discrepancy_paise)} />
       </div>
-      {check.error && <p role="alert">{check.error.message}</p>}
+      {review.error && <p role="alert">{t(review.error.message)}</p>}
+      {review.isSuccess && <p role="status">{t('Saved')}</p>}
+      {check.error && <p role="alert">{t(check.error.message)}</p>}
       {check.data && (
         <Panel title="Settlement evidence">
           <Findings result={check.data} />
+          {issue && (
+            <form
+              className="stack pad"
+              onSubmit={(e) => {
+                e.preventDefault()
+                const data = new FormData(e.currentTarget)
+                if (!window.confirm(t('Confirm review decision?'))) return
+                review.mutate({
+                  issue,
+                  item: data.get('decision') === 'matched' ? match?.item_id : undefined,
+                  notes: String(data.get('notes')).trim(),
+                })
+              }}
+            >
+              <label>
+                {t('Review')}
+                <select name="decision" className="entry" defaultValue="" required>
+                  <option value="" disabled>
+                    {t('Choose a decision')}
+                  </option>
+                  {match && <option value="matched">{t('Matched')}</option>}
+                  <option value="ignored">{t('Ignore exception')}</option>
+                </select>
+              </label>
+              <label>
+                {t('Notes')}
+                <input name="notes" className="entry" required pattern=".*\S.*" maxLength={1000} />
+              </label>
+              <Button disabled={review.isPending}>{t('Save review')}</Button>
+            </form>
+          )}
         </Panel>
       )}
       <Panel title="Review queue">
@@ -103,8 +154,11 @@ export function ReconciliationPage() {
               r.notes || r.status,
               <Button
                 key="action"
-                disabled={!r.provider_reference || check.isPending}
-                onClick={() => check.mutate(r)}
+                disabled={!r.provider_reference || check.isPending || review.isPending}
+                onClick={() => {
+                  review.reset()
+                  check.mutate(r)
+                }}
               >
                 {check.isPending ? t('Checking…') : t('Investigate')}
               </Button>,

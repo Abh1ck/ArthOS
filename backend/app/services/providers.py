@@ -4,7 +4,7 @@ from typing import Literal, Protocol
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
-from app.models import PaymentAllocation, PaymentReceipt, Settlement, SettlementItem, Transaction
+from app.models import Invoice, PaymentAllocation, PaymentReceipt, Settlement, SettlementItem, Transaction
 from app.services.orchestrator import Language
 from app.services.security import compare_claim
 
@@ -66,10 +66,10 @@ class DemoLedger:
             Transaction.merchant_id == mid, Transaction.provider_reference == claim.reference)).all()
         outcome, evidence = compare_claim(transactions, claim.amount_paise)
         ids = [t.id for t in transactions]
-        allocations = db.execute(select(PaymentAllocation.invoice_id, PaymentAllocation.transaction_id,
-            PaymentAllocation.amount_paise).where(PaymentAllocation.merchant_id == mid,
+        allocations = db.execute(select(Invoice.invoice_number, PaymentAllocation.invoice_id, PaymentAllocation.transaction_id,
+            PaymentAllocation.amount_paise).join(Invoice, Invoice.id == PaymentAllocation.invoice_id).where(Invoice.merchant_id == mid, PaymentAllocation.merchant_id == mid,
             PaymentAllocation.transaction_id.in_(ids))).mappings().all()
-        settlements = db.execute(select(Settlement.id, Settlement.status, Settlement.expected_at,
+        settlements = db.execute(select(Settlement.id, SettlementItem.id.label("item_id"), Settlement.status, Settlement.expected_at,
             SettlementItem.transaction_id, SettlementItem.amount_paise).join(SettlementItem,
             SettlementItem.settlement_id == Settlement.id).where(Settlement.merchant_id == mid,
             SettlementItem.merchant_id == mid, SettlementItem.transaction_id.in_(ids))).mappings().all()

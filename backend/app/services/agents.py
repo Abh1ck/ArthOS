@@ -73,7 +73,28 @@ def security(db, mid):
         r.update(repeated=refs[r["extracted_reference"]] > 1,
                  review=review_receipt_claim(db, mid, r["id"]))
     return dict(receipts=receipts, summary=get_security_summary(db, mid),
-                alerts=rows(db, mid, SecurityAlert, "id", "receipt_id", "severity", "status"))
+                alerts=rows(db, mid, SecurityAlert, "id", "receipt_id", "alert_type", "severity", "status"))
+
+
+def comparison_periods(db, mid):
+    # Use the same P&L rules as Finance for every window. Do not sum forecasts.
+    month_end = DAY.replace(day=1) - timedelta(days=1)
+    prior_end = month_end.replace(day=1) - timedelta(days=1)
+    windows = [
+        (DAY - timedelta(days=6), DAY),
+        (DAY - timedelta(days=13), DAY - timedelta(days=7)),
+        (START, DAY),
+        (START - timedelta(days=30), START - timedelta(days=1)),
+        (month_end.replace(day=1), month_end),
+        (prior_end.replace(day=1), prior_end),
+    ]
+    results = []
+    for start, end in windows:
+        f = summary(db, mid, start=start, end=end)
+        results.append(dict(start=start, end=end, revenue_paise=f.revenue_paise,
+                            expenses_paise=f.operating_expenses_paise,
+                            profit_paise=None if f.uncosted_item_count else f.net_operating_profit_paise))
+    return results
 
 
 def growth(db, mid):
@@ -101,6 +122,7 @@ def growth(db, mid):
     counts = Counter(i.customer_id for i in get_invoice_balances(db, mid, as_of=DAY)
                      if START <= i.issued_on <= DAY and i.status != "cancelled")
     return dict(current=now, previous=previous, declining_paise=declining,
+                periods=comparison_periods(db, mid),
                 volume_leader_below_best_margin=leader.name if low else None,
                 repeat_customers=sum(n > 1 for n in counts.values()), top_customers=counts.most_common(5),
                 expense_change_paise=sum(x.amount_paise for x in now.operating_expenses_by_category)
@@ -121,13 +143,18 @@ def money(paise):
 def classify(question):
     q = question.lower()
     keywords = {
-        "finance": "cash munafa munapha profit kharcha kitna shortage forecast profit revenue expense obligation balance week नकद नकदी कमी मुनाफ खर्च लाभ हफ्त ಹಣ ಕೊರತೆ ಲಾಭ ಖರ್ಚು ವಾರ ನಗದು",
-        "recovery": "recover baki bakaya udhaar paisa overdue collect due remind promise invoice customer follow बकाया वसूली उधार चालान ಬಾಕಿ ವಸೂಲಿ ಜ್ಞಾಪನೆ",
-        "security": "verify security claim receipt fraud screenshot payment proof भुगतान रसीद धोखा ಪಾವತಿ ರಸೀದಿ ವಂಚನೆ",
-        "reconciliation": "reconcil settle discrepancy मिलान निपटान सेटल ಹೊಂದಾಣಿಕೆ ಇತ್ಯರ್ಥ ಸೆಟಲ್",
-        "growth": "growth margin product sales trend बिक्री उत्पाद बढ़ ಬೆಳವಣಿಗೆ ಮಾರಾಟ ಉತ್ಪನ್ನ",
+        "finance": "cash munafa munapha profit kharcha kitna shortage forecast revenue expense obligation balance supplier bills p&l नकद नकदी कमी मुनाफ खर्च लाभ हफ्त ಹಣ ಕೊರತೆ ಲಾಭ ಖರ್ಚು ವಾರ ನಗದು",
+        "recovery": "recover baki bakaya udhaar paisa overdue collect due remind promise invoice customer receivable follow बकाया वसूली उधार चालान ಬಾಕಿ ವಸೂಲಿ ಜ್ಞಾಪನೆ",
+        "security": "verify security claim receipt fraud screenshot suspicious duplicate proof भुगतान रसीद धोखा ಪಾವತಿ ರಸೀದಿ ವಂಚನೆ",
+        "reconciliation": "reconcil settle discrepancy deposit payout मिलान निपटान सेटल ಹೊಂದಾಣಿಕೆ ಇತ್ಯರ್ಥ ಸೆಟಲ್",
+        "growth": "growth margin product sales trend performance weekly monthly repeat वृद्धि ಆದಾಯ बिक्री उत्पाद बढ़ ಬೆಳವಣಿಗೆ ಮಾರಾಟ ಉತ್ಪನ್ನ",
     }
-    return [key for key, words in keywords.items() if any(w in q for w in words.split())]
+    selected = [key for key, words in keywords.items() if any(w in q for w in words.split())]
+    if "week" in q and not selected:
+        selected.append("finance")
+    if "payment" in q and not selected:
+        selected.append("security")
+    return selected
 
 
 def explain(key, data, language):
@@ -145,25 +172,39 @@ def explain(key, data, language):
         tip = t("Review due dates before committing cash.", "देय तिथियाँ जाँचें।", "ಪಾವತಿ ದಿನಾಂಕ ಪರಿಶೀಲಿಸಿ.")
         return " · ".join(f"{k} {money(v)}" for k,v in zip(labels.split("|"), values)) + (" " + tip if values[3] else "")
     if key == "recovery":
+        first = data["priorities"][0] if data["priorities"] else None
+        priority = (t("Review first", "पहले जाँचें", "ಮೊದಲು ಪರಿಶೀಲಿಸಿ") + " · " +
+                    first.customer_name + " · " + first.invoice_number + " · " +
+                    money(first.outstanding_paise)) if first else ""
         return (t("Outstanding", "बकाया", "ಬಾಕಿ") + " " + money(data["outstanding_paise"]) + ". "
                 + t("Possible extra recovery, uncertain", "संभावित वसूली, निश्चित नहीं", "ಸಂಭಾವ್ಯ ವಸೂಲಿ, ಖಚಿತವಲ್ಲ")
                 + " " + money(data["potential_paise"]) + ". "
                 + t("Only if collected, 7-day balance", "वसूली होने पर ही शेष", "ವಸೂಲಾದರೆ ಮಾತ್ರ ಶಿಲ್ಕು")
-                + " " + money(data["conditional_paise"]))
+                + " " + money(data["conditional_paise"]) + (" · " + priority if priority else ""))
     if key == "reconciliation":
+        issue = max(data["report"].exceptions, key=lambda x: abs(x.difference_paise or 0), default=None)
+        ref = (" · " + str(issue.provider_reference or issue.transaction_id)) if issue else ""
         return t("Compare missing or delayed settlements with ledger references. Variance",
-                 "निपटान का मिलान करें। अंतर", "ಇತ್ಯರ್ಥ ಪರಿಶೀಲಿಸಿ. ವ್ಯತ್ಯಾಸ") + " " + money(data["report"].discrepancy_paise)
+                 "निपटान का मिलान करें। अंतर", "ಇತ್ಯರ್ಥ ಪರಿಶೀಲಿಸಿ. ವ್ಯತ್ಯಾಸ") + " " + money(data["report"].discrepancy_paise) + ref
     if key == "security":
         missing = [money(r["extracted_amount_paise"]) for r in data["receipts"]
                    if r["review"].review_result == "no_ledger_match" and r["extracted_amount_paise"]]
         return t("Screenshots cannot prove payment. No demo match", "स्क्रीनशॉट प्रमाण नहीं। मिलान नहीं",
                  "ಚಿತ್ರ ಪುರಾವೆಯಲ್ಲ. ಹೊಂದಾಣಿಕೆ ಇಲ್ಲ") + " · " + (", ".join(missing) or "—")
+    periods = data["periods"]
+    def profit(row):
+        return money(row["profit_paise"]) if row["profit_paise"] is not None else "—"
+    costs = t("Operating profit", "परिचालन लाभ", "ನಿರ್ವಹಣಾ ಲಾಭ")
+    trend = " · ".join(f"{periods[i]['start']} → {periods[i]['end']} {profit(periods[i])}"
+                       for i in (1, 0, 3, 2, 5, 4))
     leader = data["volume_leader_below_best_margin"]
     change = data["current"].total_revenue_paise - data["previous"].total_revenue_paise
     return (t("30-day sales change", "30 दिन की बिक्री में बदलाव", "30 ದಿನದ ಮಾರಾಟ ಬದಲಾವಣೆ")
             + " " + money(change) + " · " + t("Expense change", "खर्च में बदलाव", "ಖರ್ಚಿನ ಬದಲಾವಣೆ")
             + " " + money(data["expense_change_paise"]) +
-            (t(" · Review volume leader’s margin ", " · मार्जिन जाँचें ", " · ಲಾಭಾಂಶ ಪರಿಶೀಲಿಸಿ ") + leader if leader else ""))
+            (t(" · Review volume leader’s margin ", " · मार्जिन जाँचें ", " · ಲಾಭಾಂಶ ಪರಿಶೀಲಿಸಿ ") + leader if leader else "")
+            + "\n" + costs + " · " + trend + " · " +
+            t("Repeat customers", "नियमित ग्राहक", "ಮತ್ತೆ ಬಂದ ಗ್ರಾಹಕರು") + " " + str(data["repeat_customers"]))
 
 
 def recommendation(theme, findings, language):

@@ -8,23 +8,10 @@ import { PageHeader } from './shared'
 
 import { chooseThread, thread, command, detect } from '../services/munshi'
 import { t, useLocale } from '../i18n'
-export type Recognition = {
-  lang: string
-  start: () => void
-  stop: () => void
-  abort: () => void
-  onend: () => void
-  onresult: (e: { results: { transcript: string; confidence?: number }[][] }) => void
-  onerror: (e: { error: string }) => void
-}
-export type Browser = Window & {
-  SpeechRecognition?: new () => Recognition
-  webkitSpeechRecognition?: new () => Recognition
-}
+import { speech, type Recognition } from '../services/speech'
 const codes = { English: 'en-IN', Hindi: 'hi-IN', Kannada: 'kn-IN' }
 export function VoicePage() {
-  const browser = window as Browser
-  const Engine = browser.SpeechRecognition || browser.webkitSpeechRecognition
+  const Engine = speech.recognition()
   const mic = useRef<Recognition | null>(null)
   const [language, setLanguage] = useState<Language | 'Auto'>('Auto')
   const preferred = useLocale((s) => s.language)
@@ -37,7 +24,7 @@ export function VoicePage() {
   useEffect(
     () => () => {
       mic.current?.abort()
-      window.speechSynthesis?.cancel()
+      speech.playback()?.cancel()
     },
     [],
   )
@@ -49,6 +36,7 @@ export function VoicePage() {
     }
     fail('')
     try {
+      speech.playback()?.cancel()
       const recognition = new Engine()
       mic.current = recognition
       recognition.lang = codes[language === 'Auto' ? preferred : language]
@@ -63,14 +51,14 @@ export function VoicePage() {
         fail(
           e.error === 'not-allowed'
             ? t('Microphone permission was denied.')
-            : 'Speech unavailable · ' + e.error + '. Type your question instead.',
+            : t('Speech unavailable · type instead'),
         )
       }
-      recognition.start()
       record(true)
+      recognition.start()
     } catch {
       record(false)
-      fail('Unable to start recognition. Type your question instead.')
+      fail(t('Speech unavailable · type instead'))
     }
   }
   async function submit() {
@@ -90,14 +78,13 @@ export function VoicePage() {
   }
   function speak() {
     if (!answer) return
-    const speech = new SpeechSynthesisUtterance(answer.answer)
-    speech.lang = codes[answer.language]
-    speech.onerror = (e) => {
-      if (!['interrupted', 'canceled'].includes(e.error))
-        fail('Voice unavailable. Read the text response below.')
+    const utterance = speech.utterance(answer.answer)
+    utterance.lang = codes[answer.language]
+    utterance.onerror = (e) => {
+      if (!['interrupted', 'canceled'].includes(e.error)) fail(t('Playback unsupported'))
     }
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(speech)
+    speech.playback()?.cancel()
+    speech.playback()?.speak(utterance)
   }
   return (
     <div className="page-stack">
@@ -159,18 +146,18 @@ export function VoicePage() {
       <div className="voice-layout voice-detail-grid">
         <Panel title="Agent response">
           <div className="voice-response">
-            <strong>{answer?.mode}</strong>
+            <strong>{answer && t(answer.mode)}</strong>
             <p>{answer?.answer || t('Ask a question to see the analysis.')}</p>
           </div>
         </Panel>
         <Panel title="Spoken response">
           <div className="voice-playback">
-            {window.speechSynthesis ? (
+            {speech.playback() ? (
               <>
                 <Button disabled={!answer} onClick={speak}>
                   {t('Read aloud')}
                 </Button>
-                <Button variant="secondary" onClick={() => window.speechSynthesis.cancel()}>
+                <Button variant="secondary" onClick={() => speech.playback()?.cancel()}>
                   {t('Stop playback')}
                 </Button>
               </>

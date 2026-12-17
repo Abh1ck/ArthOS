@@ -42,6 +42,19 @@ def dues(actor:Actor,db:DB):
             for i in get_invoice_balances(db,actor.merchant_id,as_of=DAY) if i.outstanding_paise]
 
 
+@router.get("/dues/{invoice_id}/history")
+def payment_history(invoice_id: UUID, actor: Actor, db: DB):
+    """Return only the selected invoice customer's incoming local records."""
+    _, customer = balance(db, actor, invoice_id)
+    return [dict(r) for r in db.execute(select(
+        Transaction.id, Transaction.occurred_at, Transaction.provider_reference,
+        Transaction.method, Transaction.status, Transaction.amount_paise
+    ).where(Transaction.merchant_id == actor.merchant_id,
+            Transaction.customer_id == customer.id,
+            Transaction.direction == "incoming").order_by(
+                Transaction.occurred_at.desc(), Transaction.id)).mappings()]
+
+
 class Payment(Input):
     invoice_id:UUID
     amount_paise:int=Field(strict=True,gt=0,le=10**14)

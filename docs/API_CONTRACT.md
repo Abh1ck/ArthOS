@@ -24,6 +24,7 @@ Owner sessions and signed synthetic demo tokens use different validation paths. 
 ## Owner commands
 
 - `GET /dues` reads outstanding invoices, contact information, customer language and consent in the active merchant.
+- `GET /dues/{invoice_id}/history` resolves the invoice in the caller’s merchant and returns that customer’s incoming transactions newest first. Rows include `id`, `occurred_at`, `provider_reference`, `method`, `status` and `amount_paise`. Pending rows are not confirmed receipts.
 - `POST /payments/preview` takes `invoice_id`, integer `amount_paise`, `kind` (reported or manual), `method` and `reference`. A preview does not change balances.
 - `POST /payments/{command_id}/confirm` requires `{"confirm": true}` within five minutes. The API scopes the command to the merchant and user, rechecks the balance and reference, and returns a duplicate indicator on repeated confirmation. Reported entries remain pending. A manual receipt posts a successful local transaction and allocation. Both return `verified: false`.
 - `POST /reminders` accepts `invoice_id`, `channel` (phone, SMS as `sms`, or email), `language`, `when`, `interval_days`, `limit`, `draft` and optional `promise` and `notes`. It requires an unpaid balance, consent, contact details and a future time between 09:00 inclusive and 18:00 exclusive in the merchant timezone. The limit is 1–5 attempts. Zero interval means once.
@@ -94,10 +95,10 @@ Each request uses one SQLAlchemy transaction. Successful reads and writes comple
 All paths below are relative to /api/v1 and require a bearer. The current scenario date is 2026-12-13. The invoices collection also accepts as_of.
 
 - GET /overview returns successful allocated receipt totals by payment method and monthly allocated receipts versus expense and bill outflows.
-- GET /analysis/{agent} reads the specialist report without recording a run. Voice lists languages.
+- GET /analysis/{agent} reads the specialist report without recording a run. Voice lists languages. Growth includes six period rows with start, end, revenue_paise, expenses_paise and nullable profit_paise. Security alerts include alert_type.
 - POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (English, Hindi, Kannada), conversation_id, a supported page name, or invoice_id for a recovery draft. Unknown request properties are rejected.
 - Responses include conversation_id, answer, language, results, mode, failed, run_ids and synthetic. Inspect failed even on HTTP 200. The specialist savepoint is rolled back on error. The failed run and sanitized error remain for inspection.
 - GET /activity returns the latest 100 scoped executions. GET /integrations reports configuration. Only the turn response identifies actual routing mode.
-- POST /payments/lookup takes reference and optional integer amount_paise, claimed_date and claimed_status. It returns ledger candidates, existing receipt IDs, allocations, settlement items and verified=false.
+- POST /payments/lookup takes reference and optional integer amount_paise, claimed_date and claimed_status. It returns ledger candidates, existing receipt IDs, allocations with invoice_number, settlement items with item_id and verified=false.
 - POST /receipts/extract accepts raw JPEG or PNG up to 2,000,000 bytes and 12 megapixels. It re-encodes the image and requests structured Gemini extraction. Use manual entry for unavailable or incomplete extraction. No uploaded bytes are persisted.
 - The recovery agent creates a pending human approval together with an unsent draft. Repeating the same invoice, language and scenario date returns the prior approval. No reminder dispatch route exists.

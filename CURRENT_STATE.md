@@ -1,6 +1,12 @@
 # Current state · 17 December 2026
 
-## Hackathon submission
+## Phase 9A · 17 December 2026
+
+The Phase 9A brief supersedes the earlier documentation freeze for targeted prototype fixes. The existing checkpoint is `d5f289e` on main. The changes are local. No commit, push, provider configuration, production deployment, UI redesign or database reset occurred.
+
+Use [Demo readiness](docs/DEMO_READINESS.md), [MCP tool results](docs/MCP_TOOLS.md) and [Phase 9B setup](docs/EXTERNAL_CONFIGURATION.md). The original seed fingerprint is unchanged. The migrated workspace remains on `81ad708cf100`. Verified 54 backend tests, 21 frontend tests, 20/20 MCP calls, 30 dashboard and 36 specialist browser combinations. Restart the old launcher before presenting. Physical speech and provider calls remain unverified.
+
+## Historical hackathon submission
 
 Application freeze in effect. The [submission README](README.md) and [reviewed screenshots](assets/screenshots/) document the local build. The submission pass changed documentation, screenshot assets and Git exclusions only. Verified 52 backend tests, 19 frontend tests, lint, production build and a fresh isolated fixture with the same fingerprint. No remote is configured. Supply the GitHub destination and, if required, a demo video URL. Preserve the unrelated untracked root file. No commit or push was performed.
 

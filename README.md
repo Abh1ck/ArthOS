@@ -4,7 +4,7 @@
 
 ArthOS helps a shop owner answer a question a sales dashboard alone cannot resolve. **Can I pay my suppliers next week, and what can I do if I’m short?** Ask Munshi in English, Hindi or Kannada. It brings together cash, invoices, bills and settlement evidence, then shows which decisions need the owner’s attention.
 
-[Try the demo](#run-locally) · [Screenshots](#product-tour) · [Architecture](#architecture) · [Verification](#verification) · [Demo video](#demo-video)
+[Demo readiness](docs/DEMO_READINESS.md) · [Provider configuration](docs/EXTERNAL_CONFIGURATION.md) · [Try the demo](#run-locally) · [Screenshots](#product-tour) · [Architecture](#architecture) · [Verification](#verification) · [Demo video](#demo-video)
 
 ![ArthOS dashboard showing the synthetic merchant’s seven-day cash outlook, revenue and collection mix](assets/screenshots/dashboard.jpg)
 
@@ -193,14 +193,16 @@ Open [ArthOS](http://127.0.0.1:5173/) · [API documentation](http://127.0.0.1:80
 
 | Check | Result |
 | --- | --- |
-| Backend suite | 52 passed |
-| Frontend suite | 19 passed |
+| Backend suite | 54 passed |
+| Frontend suite | 21 passed |
 | TypeScript and production build | Passed with a bundle-size warning |
 | Oxlint | Passed |
 | Original fixture and independently generated fixture | Matching deterministic fingerprints |
-| Prior Phase 8 Edge dashboard checks | 30 combinations across five widths, two themes and three languages |
+| MCP client over stdio | 20 tools passed |
+| Edge specialist layouts | 36 combinations across six pages, three languages and two widths |
+| Edge dashboard checks | 30 combinations across five widths, two themes and three languages |
 
-The browser matrix is the recorded Phase 8 run. The submission pass reran the automated suites and captured additional Finance and Recovery screens. These checks do not establish full device or accessibility coverage.
+Phase 9A reran the dashboard matrix and added specialist checks for page overflow and launcher visibility. These checks do not establish full device or accessibility coverage.
 
 ```powershell
 # From the repository root
@@ -213,7 +215,7 @@ npm.cmd run lint
 npm.cmd run build
 ```
 
-For the optional Windows browser walkthrough run `.\.venv\Scripts\python.exe -m scripts.demo_smoke` in `backend` with Edge installed and ports 5187 and 8019 free. It uses a temporary database copy and refreshes local screenshots under `docs/qa`.
+For the optional Windows browser walkthrough run `.\.venv\Scripts\python.exe -m scripts.demo_smoke` in `backend` with Edge installed and ports 5187 and 8019 free. It uses a temporary database copy and refreshes local screenshots under `docs/qa/phase9a`.
 
 ## Current limitations
 

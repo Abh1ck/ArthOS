@@ -3,6 +3,8 @@ export type Recognition = {
   start: () => void
   stop: () => void
   abort: () => void
+  interimResults?: boolean
+  continuous?: boolean
   onend: () => void
   onresult: (e: { results: { transcript: string; confidence?: number }[][] }) => void
   onerror: (e: { error: string }) => void
@@ -25,4 +27,19 @@ export const speech: SpeechAdapter = {
   },
   playback: () => window.speechSynthesis,
   utterance: (text) => new SpeechSynthesisUtterance(text),
+}
+
+// One recording or playback at a time across the page and floating assistant.
+let stopActive: (() => void) | undefined
+export function stopVoice() {
+  stopActive?.()
+  speech.playback()?.cancel()
+}
+
+export function claimVoice(stop: () => void, signal: AbortSignal) {
+  stopVoice()
+  stopActive = stop
+  signal.addEventListener('abort', () => {
+    if (stopActive === stop) stopActive = undefined
+  }, { once: true })
 }

@@ -107,24 +107,28 @@ export type Run = {
   details: { task: string; services: string[]; approval_required: boolean; evidence: unknown }
 }
 export type Reply = {
+  message_id?: string
   conversation_id: string
   answer: string
   mode: string
   failed: boolean
-  language: Language
+  language: Language | 'Hinglish'
+  details?: string[]
   results: Record<string, unknown>
 }
 export const chat = async (
   question: string,
-  language?: Language,
+  language?: Language | 'Hinglish',
   conversation_id?: string,
   agent?: string,
   invoice_id?: string,
   page?: string,
+  heard?: Language | 'Hinglish',
 ) => {
   const reply = await request<Reply>(agent ? '/agents/' + agent : '/chat', {
     question,
     language,
+    heard,
     conversation_id,
     invoice_id,
     page,

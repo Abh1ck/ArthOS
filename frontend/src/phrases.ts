@@ -1,4 +1,108 @@
 export const phrases:Record<string,[string,string]> = {
+ "Financial details": [
+  "वित्तीय विवरण",
+  "ಹಣಕಾಸಿನ ವಿವರಗಳು"
+ ],
+ "Voice conversation": [
+  "आवाज़ में बातचीत",
+  "ಧ್ವನಿ ಸಂಭಾಷಣೆ"
+ ],
+ "Transcript after stop": [
+  "रोकने के बाद लिखावट",
+  "ನಿಲ್ಲಿಸಿದ ನಂತರ ಬರಹ"
+ ],
+ "Speak new replies automatically? Replies may be sent to Sarvam. Use synthetic information only.": [
+  "नए उत्तर अपने आप सुनाएँ? उत्तर Sarvam को भेजे जा सकते हैं। केवल काल्पनिक जानकारी दें।",
+  "ಹೊಸ ಉತ್ತರಗಳನ್ನು ತಾನಾಗಿಯೇ ಓದಬೇಕೇ? ಉತ್ತರಗಳನ್ನು Sarvam ಗೆ ಕಳುಹಿಸಬಹುದು. ಮಾದರಿ ಮಾಹಿತಿ ಮಾತ್ರ ಬಳಸಿ."
+ ],
+ "Voice settings": [
+  "आवाज़ की सेटिंग",
+  "ಧ್ವನಿ ಸೆಟ್ಟಿಂಗ್‌ಗಳು"
+ ],
+ "Speech provider": [
+  "आवाज़ सेवा",
+  "ಧ್ವನಿ ಸೇವೆ"
+ ],
+ "Sarvam voice controls": [
+  "Sarvam आवाज़ नियंत्रण",
+  "Sarvam ಧ್ವನಿ ನಿಯಂತ್ರಣಗಳು"
+ ],
+ "Use voice controls above for playback.": [
+  "सुनने के लिए ऊपर के नियंत्रण इस्तेमाल करें।",
+  "ಕೇಳಲು ಮೇಲಿನ ನಿಯಂತ್ರಣಗಳನ್ನು ಬಳಸಿ."
+ ],
+ "Send up to 30 seconds of audio to Sarvam? Use synthetic information only.": [
+  "Sarvam को 30 सेकंड तक का ऑडियो भेजें? केवल काल्पनिक जानकारी दें।",
+  "Sarvam ಗೆ 30 ಸೆಕೆಂಡುಗಳವರೆಗೆ ಧ್ವನಿ ಕಳುಹಿಸಬೇಕೇ? ಮಾದರಿ ಮಾಹಿತಿ ಮಾತ್ರ ಬಳಸಿ."
+ ],
+ "Send this response to Sarvam for playback? Use synthetic information only.": [
+  "सुनने के लिए यह उत्तर Sarvam को भेजें? केवल काल्पनिक जानकारी दें।",
+  "ಈ ಉತ್ತರವನ್ನು ಕೇಳಲು Sarvam ಗೆ ಕಳುಹಿಸಬೇಕೇ? ಮಾದರಿ ಮಾಹಿತಿ ಮಾತ್ರ ಬಳಸಿ."
+ ],
+ "Pause": [
+  "रोकें",
+  "ವಿರಾಮ"
+ ],
+ "Resume": [
+  "जारी रखें",
+  "ಮುಂದುವರಿಸಿ"
+ ],
+ "Paused": [
+  "रुका है",
+  "ವಿರಾಮದಲ್ಲಿದೆ"
+ ],
+ "Transcribing": [
+  "आवाज़ को लिख रहे हैं",
+  "ಧ್ವನಿಯನ್ನು ಬರಹಕ್ಕೆ ಬದಲಾಯಿಸಲಾಗುತ್ತಿದೆ"
+ ],
+ "Preparing audio": [
+  "ऑडियो बन रहा है",
+  "ಧ್ವನಿ ಸಿದ್ಧವಾಗುತ್ತಿದೆ"
+ ],
+ "Speech unavailable": [
+  "आवाज़ सेवा उपलब्ध नहीं",
+  "ಧ್ವನಿ ಸೇವೆ ಲಭ್ಯವಿಲ್ಲ"
+ ],
+ "Speech quota unavailable": [
+  "आवाज़ सेवा की सीमा पूरी हुई",
+  "ಧ್ವನಿ ಸೇವೆಯ ಮಿತಿ ಮುಗಿದಿದೆ"
+ ],
+ "Speech configuration unavailable": [
+  "आवाज़ सेवा की सेटिंग जाँचें",
+  "ಧ್ವನಿ ಸೇವೆ ಸೆಟ್ಟಿಂಗ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಿ"
+ ],
+ "Speech request timed out": [
+  "आवाज़ सेवा का समय समाप्त",
+  "ಧ್ವನಿ ವಿನಂತಿಯ ಸಮಯ ಮೀರಿದೆ"
+ ],
+ "Invalid recording": [
+  "रिकॉर्डिंग अमान्य है",
+  "ಅಮಾನ್ಯ ರೆಕಾರ್ಡಿಂಗ್"
+ ],
+ "No clear speech": [
+  "आवाज़ साफ़ नहीं है",
+  "ಧ್ವನಿ ಸ್ಪಷ್ಟವಾಗಿಲ್ಲ"
+ ],
+ "Choose a speech language": [
+  "बोलने की भाषा चुनें",
+  "ಮಾತಿನ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ"
+ ],
+ "Use browser playback": [
+  "ब्राउज़र में सुनें",
+  "ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕೇಳಿ"
+ ],
+ "Response unavailable": [
+  "उत्तर उपलब्ध नहीं",
+  "ಉತ್ತರ ಲಭ್ಯವಿಲ್ಲ"
+ ],
+ "Press play to start audio": [
+  "सुनने के लिए प्ले दबाएँ",
+  "ಕೇಳಲು ಪ್ಲೇ ಒತ್ತಿ"
+ ],
+ "Hinglish": [
+  "हिंग्लिश",
+  "ಹಿಂಗ್ಲಿಷ್"
+ ],
  "Email already registered. Sign in instead.": [
   "ईमेल पहले से पंजीकृत है। साइन इन करें।",
   "ಈ ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ. ಸೈನ್ ಇನ್ ಮಾಡಿ."

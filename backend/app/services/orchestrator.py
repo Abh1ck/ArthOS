@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from app.db.base import utc_now
 from app.models import AgentRun, AuditLog
-from app.services import agents as a
+from app.services import agents as a, dialogue
 from app.services.common import ServiceValidationError
 from app.services.conversations import add_message, create_conversation, get_conversation
 
@@ -18,7 +18,8 @@ Language = Literal["English", "Hindi", "Kannada"]
 class Task(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
     question: str = Field(min_length=1, max_length=2000)
-    language: Language | None = None
+    language: Literal["English", "Hindi", "Kannada", "Hinglish"] | None = None
+    heard: Literal["English", "Hindi", "Kannada", "Hinglish"] | None = None
     conversation_id: UUID | None = None
     invoice_id: UUID | None = None
     page: Literal["dashboard","assistant","finance","recovery","reconciliation","security","growth","voice","transactions","settings","approvals","reports"] | None = None
@@ -34,12 +35,16 @@ def activity(db, mid):
 def execute(db, actor, task, agent=None, provider=None):
     mid, uid = actor.merchant_id, actor.user.id
     q = task.question
-    language = task.language or ("Kannada" if any("\u0c80" <= c <= "\u0cff" for c in q)
-                                 else "Hindi" if any("\u0900" <= c <= "\u097f" for c in q)
-                                 else "English")
     conversational = agent in (None, "voice")
-    explicit = next((name for name in ("Hindi", "Kannada", "English")
+    explicit = next((name for name in ("Hindi", "Kannada", "English", "Hinglish")
                      if "in " + name.lower() in q.lower()), None)
+    detected = dialogue.detect(q)
+    if task.heard == "Hinglish" and detected != "Kannada":
+        detected = "Hinglish"
+    spoken = explicit or task.language or detected or task.heard or actor.merchant.default_language
+    # The existing database stores the base locale. Keep the reply style on the run.
+    language = "Hindi" if spoken == "Hinglish" else spoken
+    previous_topic = None
     previous = None
     if conversational and task.conversation_id:
         get_conversation(db, mid, task.conversation_id)
@@ -48,14 +53,15 @@ def execute(db, actor, task, agent=None, provider=None):
             AgentRun.conversation_id == task.conversation_id, AgentRun.status == "succeeded",
         ).order_by(AgentRun.completed_at.desc()).limit(1))
         if prior:
+            previous_topic = (prior.tool_metadata or {}).get("topic")
             primary = (prior.tool_metadata or {}).get("primary") or prior.agent_name
             previous = next((k for k in a.AGENTS if a.NAMES[k] == primary), None)
+    topic = dialogue.intent(q, previous_topic)
     plan = None
     status = "local_only"
     if conversational and provider and actor.user.email.endswith("@arthos-demo.invalid"):
         plan = provider.route(q, explicit or language, previous)
         status = provider.status
-    language = explicit or task.language or (plan.language if plan else language)
     cid = task.conversation_id or create_conversation(db, mid, created_by_user_id=uid,
                                                        language=language).id
     add_message(db, mid, cid, q, sender_user_id=uid, language=language)
@@ -80,20 +86,16 @@ def execute(db, actor, task, agent=None, provider=None):
         db.flush()
 
     voice = begin("voice") if conversational else None
-    selected = a.classify(q) if voice else [agent]
-    mode = "deterministic"
-    if voice and plan:
-        if task.invoice_id and "recovery" not in selected:
-            raise ServiceValidationError("Select recovery to request a reminder")
-        selected = list(dict.fromkeys(plan.agents + selected))
-        mode = "Gemini routing · validated templates"
-    elif voice and not selected and previous:
-        selected = [previous]
+    if voice and task.invoice_id and "recovery" not in a.classify(q):
+        raise ServiceValidationError("Select recovery to request a reminder")
+    selected = dialogue.select(q, topic, previous, plan) if voice else [agent]
+    mode = "Gemini routing · validated templates" if voice and plan else "deterministic"
     if not selected:
         selected = [task.page if task.page in a.AGENTS else "finance"]
     if task.invoice_id and "recovery" not in selected:
         raise ServiceValidationError("Select recovery to request a reminder")
-    findings, answers, ids = {}, [], []
+    requested = set(selected)
+    findings, answers, ids, evidence = {}, [], [], []
     failed = False
     for key in selected:
         run = begin(key)
@@ -103,9 +105,8 @@ def execute(db, actor, task, agent=None, provider=None):
         try:
             with db.begin_nested():
                 result = a.AGENTS[key](db, mid)
-                answer = a.explain(key, result, language)
-                if plan and key == "finance" and plan.focus == "cash":
-                    answer = a.cash_explanation(result, language) + " " + answer
+                answer = (dialogue.render(key, result, spoken, topic, plan, q)
+                          if voice and not draft else a.explain(key, result, language))
                 if draft:
                     services.append("reminder")
                     result["draft"] = a.reminder(db, mid, run, task.invoice_id, language)
@@ -117,19 +118,27 @@ def execute(db, actor, task, agent=None, provider=None):
             answers.append(run.agent_name + " · " + run.error_summary)
             continue
         findings[key] = encoded
-        answers.append(answer)
+        if voice and not draft:
+            detail = a.explain(key, result, language)
+            if detail != answer:
+                evidence.append(detail)
+            if "references" in q.lower() and key in ("reconciliation", "recovery"):
+                answer = detail
+        if not (voice and ((topic == "gap" and key not in requested) or (topic == "conditional" and key == "finance"))):
+            answers.append(answer)
         finish(run, services, encoded, approval=draft)
-        if voice and key == "finance" and result["week"].projected_shortage_paise:
+        if voice and topic == "gap" and key == "finance" and result["week"].projected_shortage_paise:
             selected.extend(k for k in ("recovery", "reconciliation", "growth") if k not in selected)
     if voice:
         tip = a.recommendation(plan.recommendation if plan else "obligations", findings, language)
-        if tip:
+        if tip and topic == "overview" and spoken != "Hinglish":
             answers.append(tip)
         services = ["classify", "explain"] + (["Gemini.route"] if plan else [])
         finish(voice, services, dict(runs=ids, mode=mode, provider_status=status), failed)
-        voice.tool_metadata = {**voice.tool_metadata, "primary": a.NAMES[selected[0]]}
+        voice.tool_metadata = {**voice.tool_metadata, "primary": a.NAMES[selected[0]], "topic": topic,
+                               "reply_language": spoken, "details": evidence, "detail": "references" in q.lower()}
     content = "\n\n".join(answers)
-    add_message(db, mid, cid, content, role="assistant", language=language,
+    response = add_message(db, mid, cid, content, role="assistant", language=language,
                 agent_run_id=voice.id if voice else ids[0])
-    return dict(conversation_id=cid, answer=content, language=language, results=findings,
+    return dict(message_id=response.id, conversation_id=cid, answer=content, details=evidence, language=spoken if voice else language, results=findings,
                 mode=mode, provider_status=status, failed=failed, run_ids=ids, synthetic=True)

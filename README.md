@@ -35,7 +35,7 @@ The financial services calculate the amounts in integer paise. Munshi coordinate
 
 ## Munshi and the six agents
 
-Munshi stays at the bottom right of the signed-in workspace. Open it alongside a report, expand into the full conversation, or return to a saved thread. The voice page supports editable transcripts and browser playback where available.
+Munshi stays at the bottom right of the signed-in workspace. Open it alongside a report, expand into the full conversation, or return to a saved thread. With Sarvam configured, words appear as you speak and corrections replace interim text. Review the transcript before sending. Munshi answers in English, Hindi, Kannada or Hinglish. Chaitra reads replies aloud on request or in opt-in voice conversation mode. Browser speech remains available where supported.
 
 | Specialist | Question it helps answer | Evidence |
 | --- | --- | --- |
@@ -184,6 +184,7 @@ Open [ArthOS](http://127.0.0.1:5173/) · [API documentation](http://127.0.0.1:80
 | `ARTHOS_DATABASE_URL` | SQLite URL. The launcher selects `data/workspace.db` in the backend |
 | `ARTHOS_CORS_ORIGINS` | Explicit browser origin allowlist |
 | `VITE_API_BASE_URL` | Optional frontend override. Defaults to `http://127.0.0.1:8000/api/v1` |
+| `SARVAM_API_KEY` | Optional backend speech recognition and playback. See [voice rehearsal](docs/EXTERNAL_CONFIGURATION.md) |
 | `GEMINI_API_KEY` and `GEMINI_MODEL` | Optional model routing and receipt extraction. Submitted inputs may go to Google |
 | `ARTHOS_GOOGLE_CLIENT_ID`, `ARTHOS_GOOGLE_CLIENT_SECRET` and `ARTHOS_GOOGLE_REDIRECT_URI` | Optional OAuth web client. See [Google setup](docs/PHASE8.md#optional-google-sign-in) |
 
@@ -191,10 +192,12 @@ Open [ArthOS](http://127.0.0.1:5173/) · [API documentation](http://127.0.0.1:80
 
 ## Verification
 
+**Phases 9B.3 and 9B.3.1 are complete.** The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers. See the [voice rehearsal](docs/EXTERNAL_CONFIGURATION.md).
+
 | Check | Result |
 | --- | --- |
-| Backend suite | 54 passed |
-| Frontend suite | 21 passed |
+| Backend suite | 75 passed |
+| Frontend suite | 34 passed |
 | TypeScript and production build | Passed with a bundle-size warning |
 | Oxlint | Passed |
 | Original fixture and independently generated fixture | Matching deterministic fingerprints |
@@ -219,12 +222,12 @@ For the optional Windows browser walkthrough run `.\.venv\Scripts\python.exe -m 
 
 ## Current limitations
 
-The forecast uses a fixed synthetic scenario. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. Physical audio remains unverified. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. [Gemini routing and receipt extraction](docs/EXTERNAL_CONFIGURATION.md) were exercised with synthetic data. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
+The forecast uses a fixed synthetic scenario. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. [Gemini routing and receipt extraction](docs/EXTERNAL_CONFIGURATION.md) were exercised with synthetic data. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
 
 ## Roadmap
 
 1. Complete Hindi and Kannada coverage and test assistive technology and mobile keyboards.
-2. Rehearse multilingual voice on the presentation device with synthetic samples.
+2. Plan [Phase 9B.4 · Real AI telephone calls](NEXT_STEPS.md), starting with a controlled, consent-based test scenario.
 3. Review production identity, session protection, retention and deployment controls before handling real records.
 4. Evaluate consent-aware delivery and verified reconciliation with approved providers.
 

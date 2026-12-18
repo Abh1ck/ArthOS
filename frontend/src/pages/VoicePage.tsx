@@ -8,12 +8,18 @@ import { PageHeader } from './shared'
 
 import { chooseThread, thread, command, detect } from '../services/munshi'
 import { t, useLocale } from '../i18n'
+import { stopVoice } from '../services/speech'
+import { ReplyDetails } from '../components/ReplyDetails'
+import type { ReplyLanguage } from '../services/sarvam'
+import { VoiceControls } from '../components/VoiceControls'
 import { speech, type Recognition } from '../services/speech'
 const codes = { English: 'en-IN', Hindi: 'hi-IN', Kannada: 'kn-IN' }
 export function VoicePage() {
+  const [advanced, setAdvanced] = useState(typeof AudioWorkletNode !== 'undefined')
+  const [spokenLanguage, setSpokenLanguage] = useState<ReplyLanguage>()
   const Engine = speech.recognition()
   const mic = useRef<Recognition | null>(null)
-  const [language, setLanguage] = useState<Language | 'Auto'>('Auto')
+  const [language, setLanguage] = useState<ReplyLanguage | 'Auto'>('Auto')
   const preferred = useLocale((s) => s.language)
   const conversation = thread((s) => s.id)
   const [text, setText] = useState('')
@@ -24,7 +30,7 @@ export function VoicePage() {
   useEffect(
     () => () => {
       mic.current?.abort()
-      speech.playback()?.cancel()
+      stopVoice()
     },
     [],
   )
@@ -36,13 +42,14 @@ export function VoicePage() {
     }
     fail('')
     try {
-      speech.playback()?.cancel()
+      stopVoice()
       const recognition = new Engine()
       mic.current = recognition
-      recognition.lang = codes[language === 'Auto' ? preferred : language]
+      recognition.interimResults = true
+      recognition.lang = codes[language === 'Auto' ? preferred : language === 'Hinglish' ? 'Hindi' : language]
       recognition.onresult = (e) => {
         const result = e.results[0][0]
-        setText(result.transcript)
+        setText(Array.from(e.results, (row) => row[0].transcript).join(' '))
         if ((result.confidence ?? 1) < 0.65) fail(t('Review the transcript before submitting'))
       }
       recognition.onend = () => record(false)
@@ -62,14 +69,18 @@ export function VoicePage() {
     }
   }
   async function submit() {
+    if (busy || recording) return
+    stopVoice()
     wait(true)
     fail('')
     try {
       if (command(text)) return
-      const detected = detect(text, preferred)
-      const reply = await chat(text, language === 'Auto' ? detected : language, conversation)
+      const detected = spokenLanguage ?? detect(text, preferred)
+      const reply = await chat(text, language === 'Auto' ? (advanced ? undefined : detected) : language,
+        conversation, undefined, undefined, undefined, spokenLanguage)
       chooseThread(reply.conversation_id)
       setAnswer(reply)
+      setSpokenLanguage(undefined)
     } catch (e) {
       fail((e as Error).message)
     } finally {
@@ -79,11 +90,11 @@ export function VoicePage() {
   function speak() {
     if (!answer) return
     const utterance = speech.utterance(answer.answer)
-    utterance.lang = codes[answer.language]
+    utterance.lang = codes[answer.language === 'Hinglish' ? 'Hindi' : answer.language]
     utterance.onerror = (e) => {
       if (!['interrupted', 'canceled'].includes(e.error)) fail(t('Playback unsupported'))
     }
-    speech.playback()?.cancel()
+    stopVoice()
     speech.playback()?.speak(utterance)
   }
   return (
@@ -104,6 +115,7 @@ export function VoicePage() {
                 onChange={(e) => setLanguage(e.target.value as Language)}
               >
                 <option value="Auto">{t('Auto detect')}</option>
+                <option value="Hinglish">{t('Hinglish')}</option>
                 {Object.keys(codes).map((k) => (
                   <option key={k} value={k}>
                     {t(k)}
@@ -111,7 +123,18 @@ export function VoicePage() {
                 ))}
               </select>
             </label>
-            <div className="voice-control-main">
+            <Button variant="secondary" disabled={busy || recording} onClick={() => {
+              stopVoice()
+              setAdvanced(!advanced)
+              setSpokenLanguage(undefined)
+              fail('')
+            }}>{t(advanced ? 'Browser speech' : 'Sarvam voice controls')}</Button>
+            {advanced ? (
+              <VoiceControls language={preferred} recognition={language} autoId={answer?.message_id} draft={text}
+                answer={answer?.message_id ? { id: answer.message_id, content: answer.answer, language: answer.language } : undefined}
+                disabled={busy} onBusy={record}
+                onText={(value, lang) => { setText(value); setSpokenLanguage(lang) }} />
+            ) : <div className="voice-control-main">
               <button
                 className={'voice-mic ' + (recording ? 'recording' : '')}
                 disabled={!Engine || busy}
@@ -127,7 +150,7 @@ export function VoicePage() {
                     ? t('Listening · tap to stop')
                     : t('Tap to start recognition')}
               </strong>
-            </div>
+            </div>}
             {error && <p role="alert">{error}</p>}
           </div>
         </Panel>
@@ -135,7 +158,7 @@ export function VoicePage() {
           <div className="voice-transcript">
             <label className="field-label">
               {t('Question')}
-              <textarea rows={5} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} />
+              <textarea disabled={advanced && recording} rows={5} maxLength={2000} value={text} onChange={(e) => { setSpokenLanguage(undefined); setText(e.target.value) }} />
             </label>
             <Button disabled={!text.trim() || busy || recording} onClick={() => void submit()}>
               {busy ? t('Processing') : t('Ask Munshi')}
@@ -147,12 +170,13 @@ export function VoicePage() {
         <Panel title="Agent response">
           <div className="voice-response">
             <strong>{answer && t(answer.mode)}</strong>
+            <ReplyDetails rows={answer?.details} />
             <p>{answer?.answer || t('Ask a question to see the analysis.')}</p>
           </div>
         </Panel>
         <Panel title="Spoken response">
           <div className="voice-playback">
-            {speech.playback() ? (
+            {advanced ? t('Use voice controls above for playback.') : speech.playback() ? (
               <>
                 <Button disabled={!answer} onClick={speak}>
                   {t('Read aloud')}

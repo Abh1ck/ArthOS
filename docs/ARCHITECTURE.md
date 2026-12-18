@@ -1,5 +1,9 @@
 # ArthOS architecture
 
+## Conversational speech
+
+The three voice surfaces share VoiceControls, the browser capture worklet and authenticated Sarvam relay. [Protocol details](API_CONTRACT.md) cover partials, cancellation and playback. Manual Send invokes the existing orchestration layer. Message-specific language, explicit choices and conversation history are separate from the account locale. Gemini selects a bounded plan and a reviewed phrasing variant. Dialogue templates insert amounts from local financial services. Simple questions remain focused, while explicit overviews and shortage analysis retain multi-agent evidence.
+
 The existing Vite React app uses React Router, Zustand session state, TanStack Query, Recharts and the existing theme. The public landing page contains an interactive illustration with sample values. Authenticated routes obtain financial data through frontend/src/services/api.ts. Logout and expiry clear the session and cache. The signed-in shell loads the actor, owner profile and pending approvals. The client stores the eight-hour bearer in sessionStorage. It keeps only preferences such as the locale and theme in local storage. The owner service manages profile changes. A shared conversation ID connects floating Munshi, the full assistant and voice.
 
 The public entry points are `/`, `/register` and `/login`. React Router guards workspace routes. Zustand carries session and language state, TanStack Query fetches and invalidates API results, and Recharts renders the returned series. The server remains responsible for tenant and role checks.
@@ -10,4 +14,4 @@ The browser, REST clients and stdio MCP tools use the same authorization boundar
 
 Financial services keep invoice revenue separate from opening balances, owner draws and settlement movements. Supplier bills are canonical obligations. Linked expenses are excluded from operating expense totals. Only successful allocations reduce invoices. The baseline forecast excludes conditional recovery. Growth categories use the seed SKU convention.
 
-Optional Gemini classification accepts only a bounded plan. Validated receipt images are decoded, re-encoded and submitted in memory only when configured. Extracted fields are claims. Browser speech recognition can involve remote browser services. No audio is stored by ArthOS. See [agents](AI_AGENTS.md), [contracts](API_CONTRACT.md) and [dataset](DATASET.md).
+Optional Gemini classification accepts only a bounded plan. Validated receipt images are decoded, re-encoded and submitted in memory only when configured. Extracted fields are claims. Browser speech recognition can involve remote browser services. The optional [Sarvam workflow](EXTERNAL_CONFIGURATION.md) accepts short WAV input and synthesizes a stored assistant answer scoped to the requesting user and merchant. Audio is temporary in memory. See [agents](AI_AGENTS.md), [contracts](API_CONTRACT.md) and [dataset](DATASET.md).

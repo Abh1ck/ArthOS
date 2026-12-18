@@ -96,9 +96,22 @@ All paths below are relative to /api/v1 and require a bearer. The current scenar
 
 - GET /overview returns successful allocated receipt totals by payment method and monthly allocated receipts versus expense and bill outflows.
 - GET /analysis/{agent} reads the specialist report without recording a run. Voice lists languages. Growth includes six period rows with start, end, revenue_paise, expenses_paise and nullable profit_paise. Security alerts include alert_type.
-- POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (English, Hindi, Kannada), conversation_id, a supported page name, or invoice_id for a recovery draft. Unknown request properties are rejected.
-- Responses include conversation_id, answer, language, results, mode, failed, run_ids and synthetic. Inspect failed even on HTTP 200. The specialist savepoint is rolled back on error. The failed run and sanitized error remain for inspection.
+- POST /chat and POST /workflows route an assistant turn. POST /agents/{agent} selects finance, recovery, reconciliation, security, growth or voice. Send question (1–2000 characters) and optionally language (explicit English, Hindi, Kannada or Hinglish), heard (recognition hint), conversation_id, a supported page name, or invoice_id for a recovery draft. Unknown request properties are rejected.
+- Responses include message_id, conversation_id, answer, language, results, mode, failed, run_ids and synthetic. Inspect failed even on HTTP 200. The specialist savepoint is rolled back on error. The failed run and sanitized error remain for inspection.
 - GET /activity returns the latest 100 scoped executions. GET /integrations reports configuration. Only the turn response identifies actual routing mode.
 - POST /payments/lookup takes reference and optional integer amount_paise, claimed_date and claimed_status. It returns ledger candidates, existing receipt IDs, allocations with invoice_number, settlement items with item_id and verified=false.
 - POST /receipts/extract accepts raw JPEG or PNG up to 2,000,000 bytes and 12 megapixels. It re-encodes the image and requests structured Gemini extraction. Use manual entry for unavailable or incomplete extraction. No uploaded bytes are persisted.
 - The recovery agent creates a pending human approval together with an unsent draft. Repeating the same invoice, language and scenario date returns the prior approval. No reminder dispatch route exists.
+
+## Authenticated speech under /api/v1
+
+- GET /speech returns configuration presence, model names and available voices. It does not validate the key.
+- POST /speech/transcribe?consent=true&language=Auto accepts raw audio/wav, mono 16-bit PCM, up to 30 seconds and 1,500,000 bytes. Browser capture uses 16 kHz. Other language choices are English, Hindi, Kannada and Hinglish. Returns editable transcript, language and model. No automatic chat submission.
+- POST /speech/speak/{message_id}?consent=true accepts an optional speaker query parameter. Only the requesting user's assistant reply within the authenticated merchant can be synthesized. Output is a no-store WAV. Responses above 2,500 characters use browser fallback.
+- Missing consent returns 403. Invalid recordings return 413, 415 or 422. Quota returns 429. Provider or configuration failures return sanitized 502, 503 or 504 errors. Connection failures and gateway errors allow one retry within a 32-second request budget.
+
+### Realtime speech and conversational replies
+
+- Connect to /api/v1/speech/live via WebSocket from an allowed frontend origin. Send JSON with token, consent set to true and language (Auto or a supported input language) in the first frame within five seconds. Never put tokens in URLs. Use loopback locally and secure transport outside loopback.
+- The relay authenticates the owner or demo bearer before opening the provider connection. Send mono 16 kHz signed little-endian PCM after ready, at most 30 seconds. Partial and final messages contain index, text and language. Replace each interim segment until final, preserve other segments and ignore duplicate finals. Send stop to drain recognition, or disconnect to cancel.
+- Only the reviewed chat request creates conversation records. Agent metadata stores the response style and expandable details. The existing database keeps Hindi as the base locale for Hinglish. Only saved, tenant-scoped assistant text is eligible for Sarvam playback. Indian currency groups and dates are formatted for speech separately.

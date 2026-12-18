@@ -327,6 +327,7 @@ class ConversationMessageRequest(BaseModel):
 
 
 class MessageResponse(BaseModel):
+    details: list[str] = Field(default_factory=list)
     id: UUID
     role: str
     language: str

@@ -17,6 +17,7 @@ class Plan(BaseModel):
     model_config = ConfigDict(extra="forbid")
     agents: list[Literal["finance","recovery","security","reconciliation","growth"]] = Field(min_length=1, max_length=5)
     language: Language
+    phrasing: Literal["balance", "available"] = "balance"
     focus: Literal["overview", "cash", "profit", "growth", "collection"]
     recommendation: Literal["collections", "obligations", "margin", "evidence", "none"]
 
@@ -38,7 +39,7 @@ class Receipt(Claim):
 # Only these generic terms can leave the chat boundary. Never forward raw text,
 # customer names, record identifiers, amounts or conversation transcripts.
 TERMS = frozenset("""
-what is my current financial position why am i facing a cash shortage which customers
+कैश बैलेंस nanna eshtu nagadu ide what is my current financial position why am i facing a cash shortage which customers
 should contact first are there any settlement discrepancies this payment receipt suspicious
 how has business grown over the last month explain in hindi kannada english
 agar mujhe se mil jaye toh mera balance kitna hoga hai bakaya paisa munafa kharcha
@@ -116,7 +117,7 @@ class Gemini:
             "finance: cash, forecast and financial position. recovery: collections and customer priority. "
             "reconciliation: settlement discrepancies. security: suspicious receipts. growth: business trends. "
             "For conditional collections choose finance and recovery. Avoid unrelated agents. "
-            "Choose an explanation focus and recommendation. Use previous topic only for follow-ups. "
+            "Choose a natural phrasing for the answer: available for money on hand, balance for balance enquiries. Choose an explanation focus and recommendation. Use previous topic only for follow-ups. "
             f"Previous topic: {previous or 'none'}. Default language: {language}. "
             "Detect requested language or input language, Hindi for Hinglish.",
             " ".join(terms[:80]))

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     google_client_id: str | None = None
     google_client_secret: SecretStr | None = None
     google_redirect_uri: str | None = None
+    sarvam_api_key: SecretStr | None = Field(None, validation_alias="SARVAM_API_KEY")
     gemini_api_key: SecretStr | None = Field(None, validation_alias="GEMINI_API_KEY")
     gemini_model: str | None = Field(None, validation_alias="GEMINI_MODEL")
     app_name: str = "ArthOS API"

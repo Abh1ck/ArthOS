@@ -1,3 +1,7 @@
+import { stopVoice } from '../services/speech'
+import { ReplyDetails } from '../components/ReplyDetails'
+import type { ReplyLanguage } from '../services/sarvam'
+import { VoiceControls } from '../components/VoiceControls'
 import { t } from '../i18n'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { format, isAfter, isToday, isYesterday, subDays } from 'date-fns'
@@ -7,7 +11,7 @@ import {
   Check,
   Clock3,
   Languages,
-  Mic,
+  AudioLines,
   Paperclip,
   Pencil,
   Plus,
@@ -20,12 +24,11 @@ import {
 import { Button, EmptyState } from '../components/ui'
 import { Link } from 'react-router-dom'
 import { chat, request, useApi, type Me, type Page, type Run } from '../services/api'
-import type { Language } from '../types'
 type Conversation = {
   id: string
   title: string
   updated_at: string
-  messages: { id: string; role: string; content: string }[]
+  messages: { id: string; role: string; content: string; language: ReplyLanguage; details?: string[] }[]
 }
 import { suggestedPrompts } from './pageUtils'
 
@@ -67,8 +70,11 @@ function groupByDate(conversations: Conversation[]) {
 import { chooseThread, thread, command } from '../services/munshi'
 import { useLocale } from '../i18n'
 export function AssistantPage() {
+  const [autoId, setAutoId] = useState<string>()
+  const [listening, setListening] = useState(false)
+  const [detected, setDetected] = useState<ReplyLanguage>()
   const [input, setInput] = useState('')
-  const [language, setLanguage] = useState<Language>()
+  const [language, setLanguage] = useState<ReplyLanguage>()
   const [mode, setMode] = useState('Ready')
   const activeConversationId = thread((s) => s.id),
     setActiveConversation = chooseThread,
@@ -79,6 +85,7 @@ export function AssistantPage() {
   const [renamingId, setRenamingId] = useState<string | null>(null)
   const [renameValue, setRenameValue] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const pending = useRef(false)
   const [submitting, setSubmitting] = useState(false)
   const me = useApi<Me>('/me')
   const activity = useApi<Run[]>('/activity')
@@ -105,24 +112,30 @@ export function AssistantPage() {
 
   const startConversation = () => {
     setActiveConversation(undefined)
+    setDetected(undefined)
     setInput('')
     setHistoryOpen(false)
     setMode('Ready')
   }
   const submit = async (prompt = input) => {
-    if (!prompt.trim() || submitting) return
+    if (!prompt.trim() || pending.current || listening) return
+    pending.current = true
+    stopVoice()
     setSubmitting(true)
     try {
       if (command(prompt)) return
-      const reply = await chat(prompt, language ?? preferred, activeConversationId)
+      const reply = await chat(prompt, language, activeConversationId, undefined, undefined, undefined, detected)
+      setAutoId(reply.message_id)
       setActiveConversation(reply.conversation_id)
       setMode(reply.mode)
+      setDetected(undefined)
       setInput('')
       const refreshed = await history.refetch()
       if (refreshed.error) toast.error('Saved. Retry loading history.')
     } catch (e) {
       toast.error(messageForError(e))
     } finally {
+      pending.current = false
       setSubmitting(false)
     }
   }
@@ -137,6 +150,7 @@ export function AssistantPage() {
   }
   const restoreConversation = (id: string) => {
     setActiveConversation(id)
+    setDetected(undefined)
     setInput('')
 
     setHistoryOpen(false)
@@ -351,7 +365,8 @@ export function AssistantPage() {
                   <div>
                     <span className="chat-role">{message.role === 'assistant' ? 'Munshi' : t('You')}</span>
                     <p>{message.content}</p>
-                    {message.role === 'assistant' && message.id === lastAssistantMessageId && (
+                    <ReplyDetails rows={message.details} />
+                    {message.role === 'assistant' && message.id === lastAssistantMessageId && /reminder|अनुस्मारक|ಜ್ಞಾಪನೆ/i.test(message.content) && (
                       <>
                         <div className="assistant-approval-card">
                           <div>
@@ -379,12 +394,17 @@ export function AssistantPage() {
               {historyError && <button onClick={() => void history.refetch()}>{t('Retry history')}</button>}
             </div>
             <div className="assistant-composer">
+              <VoiceControls draft={input} autoId={autoId} language={preferred} recognition={language ?? 'Auto'}
+                answer={messages.filter((m) => m.role === 'assistant').at(-1)}
+                disabled={submitting} onBusy={setListening}
+                onText={(text, lang) => { setInput(text); setDetected(lang) }} />
               <textarea
+                disabled={listening}
                 maxLength={2000}
                 value={input}
-                onChange={(event) => setInput(event.target.value)}
+                onChange={(event) => { setDetected(undefined); setInput(event.target.value) }}
                 onKeyDown={(event) => {
-                  if (event.key === 'Enter' && !event.shiftKey) {
+                  if (event.key === 'Enter' && !event.shiftKey && !event.repeat && !event.nativeEvent.isComposing) {
                     event.preventDefault()
                     void submit()
                   }
@@ -399,16 +419,17 @@ export function AssistantPage() {
                     <Paperclip size={17} />
                   </Link>
                   <Link className="icon-button" to="/voice" aria-label={t('Voice input')}>
-                    <Mic size={17} />
+                    <AudioLines size={17} />
                   </Link>
                   <span className="language-control">
                     <Languages size={14} />
                     <select
                       aria-label={t('Assistant language')}
                       value={language ?? ''}
-                      onChange={(e) => setLanguage((e.target.value || undefined) as Language | undefined)}
+                      onChange={(e) => setLanguage((e.target.value || undefined) as ReplyLanguage | undefined)}
                     >
                       <option value="">{t('Auto')}</option>
+                      <option value="Hinglish">{t('Hinglish')}</option>
                       <option value="English">{t('English')}</option>
                       <option value="Hindi">{t('Hindi')}</option>
                       <option value="Kannada">{t('Kannada')}</option>
@@ -419,7 +440,7 @@ export function AssistantPage() {
                   className="send-button"
                   onClick={() => void submit()}
                   aria-label={t('Send message')}
-                  disabled={!input.trim() || submitting}
+                  disabled={!input.trim() || submitting || listening}
                 >
                   <Send size={16} />
                 </button>

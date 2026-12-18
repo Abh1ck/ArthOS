@@ -1,5 +1,28 @@
 # Project progress
 
+## Phase 9B.3 and 9B.3.1 · fully completed
+
+The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers.
+
+The local checkpoint on main and `backup-before-telephony` preserve the tested source, tests and documentation. The acceptance update changed documentation only. The recorded verification baseline is 75 backend and 34 frontend tests. No live telephone call, deployment or push occurred. Next, define the Phase 9B.4 provider and controlled call scenario in [Next steps](NEXT_STEPS.md).
+
+## Phase 9B.3.1 · 18 December 2026 · complete
+
+- Found that the account language occupied the manual language field and bypassed script detection. Every finance request with a projected shortfall triggered the shortage workflow. Updated orchestrator.py, dialogue.py, providers.py, schemas.py and workflow_routes.py. Resolve each turn separately, store reply style and evidence with the agent run, and separate direct answers from expandable evidence. No schema migration.
+- Updated speech.py, routes.py, requirements.txt and added realtime.py. An authenticated WebSocket relays 16 kHz PCM to Saaras v4 with server voice activity detection. Partial and final segments are merged by utterance index. A short silence tail lets the final result drain on Stop. The already installed websockets package is now an explicit dependency. Typed input and the recorded WAV path remain available.
+- Updated Munshi, AssistantPage, VoicePage, VoiceControls, ReplyDetails, API and speech services, styles and translations. Automatic playback is opt-in. Added backend test_dialogue.py and frontend liveSpeech.test.ts, extended speech and VoiceControls tests. Updated README, API contract, architecture, provider guide and project state.
+- Verified four live Gemini turns in the same English → Kannada → Hindi → Hinglish conversation with a disposable Sharma database. Each returned one Finance response with ₹50,000. Bulbul v4 Flash with chaitra_kn_conversation generated audio for all four, and transcribing each response retained the amount. The persona is listed under Kannada in the catalog. English, Hindi and Hinglish were tested empirically.
+- Headless Edge, muted with a synthetic microphone, displayed seven distinct updates before Stop. The final Kannada sentence was editable. Verified the Kannada response, pause, interruption, replay, shared history, popup cancellation and mobile width. A first looping sample required batch fallback. The second test used a single utterance and finalized on the stream.
+- Backend 75 passed including authenticated streaming, tenant boundaries and simulated OAuth. Alembic history passed. Frontend 34 passed with two workers. TypeScript, lint, production build and original seed fingerprint passed. Restarted Start-ArthOS.ps1 and verified demo authentication, Google configuration, protected speech access and all four defaults. Owner acceptance followed the automated checks. See [next steps](NEXT_STEPS.md).
+
+## Phase 9B.3 · 18 December 2026 · complete
+
+- Added authenticated short WAV transcription and scoped synthesis by saved assistant message ID in backend/app/api/v1/speech.py. Updated routes.py, config.py, .env.example and orchestrator.py. Used existing HTTPX and Python 3.13. No SDK installation, financial formula or schema changes.
+- Added VoiceControls.tsx, services/sarvam.ts and public/voice-capture.js. Updated Munshi, AssistantPage, VoicePage, speech.ts, api.ts, premium.css, phrases.ts and the demo smoke selector. The browser captures mono PCM, lets the user review text, supports cancellation and coordinates playback. Sarvam uploads and synthesis require confirmation.
+- Added test_speech.py and VoiceControls.test.tsx. Full suite passed with 72 backend and 30 frontend tests. TypeScript, lint, Vite build, Alembic and original seed fingerprint passed. Existing TestClient deprecation and large bundle warnings remain.
+- Synthetic live REST round trips passed in English, Hindi, Kannada and Hinglish. Auto identified the first three. Mixed input used explicit codemix. A settlement question and follow-up selected reconciliation through live Gemini. The response contained the expected ₹2,500 variance and produced WAV audio.
+- In a disposable seeded workspace, headless Edge used a synthetic microphone, live transcription and routing, muted playback, pause, resume, stop, replay, shared popup history and cancellation. Layout checks included 390 px and desktop. The owner confirmed physical voice operation in Phase 9B.3.1. Live Google repeat sign-in remains a separate open confirmation.
+
 ## Phase 9B.2 · 18 December 2026
 
 - Confirmed ignored backend environment loading, launcher working directory, exact callback origin, CORS and workspace migration 81ad708cf100. The original 409 was emitted by account conflicts. The exact historical input was unavailable. Google configuration was enabled during investigation.

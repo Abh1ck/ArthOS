@@ -1,5 +1,21 @@
 # Current state · 18 December 2026
 
+**Phases 9B.3 and 9B.3.1 are fully complete.** The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers.
+
+The next phase is [9B.4 · Real AI telephone calls](NEXT_STEPS.md). The local checkpoint and branch `backup-before-telephony` preserve the accepted browser voice workflow. Calling remains simulated. No telephony provider has been connected.
+
+## Phase 9B.3.1 · complete
+
+Munshi resolves the language for each message. A cash question runs Finance only. The account locale is a fallback, and explicit language selection overrides detection. More evidence appears under Financial details. Google login, Gemini routing and existing financial services remain in place.
+
+Sarvam Saaras v4 realtime recognition returned partial and final text in a synthetic Edge rehearsal. Bulbul v4 Flash with Chaitra generated all four reply languages using one persona. 75 backend and 34 frontend tests passed. TypeScript, lint, production build, Alembic history, Git diff checks and fixture validation passed. The local launcher was restarted. See the [repeatable voice rehearsal](docs/EXTERNAL_CONFIGURATION.md).
+
+## Phase 9B.3 · local Sarvam voice integration complete
+
+Live Saaras v4 transcription and Bulbul v4 Flash synthesis passed with synthetic speech. Conversation and floating Munshi share the authenticated speech controls and existing chat history. Voice Assistant retains browser speech and offers the Sarvam controls. The launcher was restarted and authenticated speech availability checked. See [configuration and manual rehearsal](docs/EXTERNAL_CONFIGURATION.md).
+
+72 backend and 30 frontend tests passed. TypeScript, lint, production build, Alembic history and original seed validation passed. Headless Edge exercised the synthetic microphone and muted playback. The owner subsequently verified the physical voice experience during Phase 9B.3.1. Credit balance is unknown. No outbound calling or deployment.
+
 ## Phase 9B.2 · live Google sign-in verified, repeat login pending
 
 The launcher serves the updated API and reports Google enabled for http://127.0.0.1:5173. The callback previously skipped availability detection and could show a false configuration message after an error. Duplicate emails now show recovery instructions. Password owners must explicitly confirm their existing password to link a verified Google identity. New Google owners start in a separate empty merchant with the profile drawer open.

@@ -16,6 +16,8 @@ from app.api.v1.actions import router as actions_router
 from app.api.v1.accounts import router as accounts_router
 from app.api.v1.agent_routes import router as agent_router
 from app.api.v1.finance_routes import router as finance_router
+from app.api.v1.realtime import router as realtime_router
+from app.api.v1.speech import router as speech_router
 from app.api.v1.schemas import (
     ActorResponse,
     DemoLoginRequest,
@@ -31,6 +33,8 @@ router = APIRouter(prefix="/api/v1")
 router.include_router(actions_router)
 router.include_router(accounts_router)
 router.include_router(agent_router)
+router.include_router(speech_router)
+router.include_router(realtime_router)
 router.include_router(finance_router)
 router.include_router(workflow_router)
 

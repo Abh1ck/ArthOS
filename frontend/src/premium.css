@@ -876,3 +876,60 @@ details[open] > :not(summary) {
     height: calc(100dvh - 78px);
   }
 }
+
+.munshi-voice, .voice-choices, .voice-options {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.munshi-voice .icon-button {
+  width: 36px;
+  height: 36px;
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 50%;
+}
+.munshi-voice svg { width: 17px; height: 17px; }
+.munshi-voice .voice-options, .voice-choices select {
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 10px;
+  min-height: 36px;
+  font: inherit;
+  font-size: 13px;
+  padding: 4px 9px;
+}
+.voice-options { margin-inline-start: auto; }
+.voice-choices, .munshi-voice small { flex-basis: 100%; }
+.voice-choices select { flex: 1 1 105px; max-width: 100%; min-width: 0; }
+.munshi-voice .icon-button[data-listening=true] {
+  background: #047857;
+  color: white;
+  animation: recording-ring 1.6s ease-out infinite;
+}
+@keyframes recording-ring {
+  from { box-shadow: 0 0 0 0 rgb(16 185 129 / 35%); }
+  to { box-shadow: 0 0 0 7px transparent; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .munshi-voice .icon-button[data-listening=true] { animation: none; }
+}
+@media (max-width: 600px) {
+  .munshi-voice .icon-button { width: 42px; height: 42px; }
+  .popup > form { max-height: 70%; overflow-y: auto; }
+}
+
+.voice-wave { display:inline-flex; align-items:center; height:16px; gap:2px; margin-inline-end:8px; vertical-align:middle; }
+.voice-wave i { width:3px; height:12px; border-radius:4px; background:currentColor; animation:voice-wave .8s ease-in-out infinite alternate; }
+.voice-wave i:nth-child(even) { animation-delay:-.5s; height:9px; }
+.voice-wave i:nth-child(3) { animation-delay:-.3s; height:16px; }
+@keyframes voice-wave { from { transform:scaleY(.28); } to { transform:scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .voice-wave i { animation:none; } }
+.voice-auto { display:flex; align-items:center; gap:8px; width:100%; font-size:13px; }
+.voice-auto input { accent-color:#047857; width:18px; height:18px; }
+.reply-details { font-size:13px; margin-block:8px; overflow-wrap:anywhere; }
+.reply-details summary { cursor:pointer; font-weight:600; }
+.reply-details p { white-space:pre-wrap; }

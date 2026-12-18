@@ -1,27 +1,29 @@
 # Next steps
 
-## Phase 9B.2
+## Phase 9B.4 · Real AI telephone calls
 
-Sign out of ArthOS, confirm the dashboard is protected, then use the same Google account and confirm the original workspace opens without new onboarding.
+Phases 9B.3 and 9B.3.1 are fully complete. The owner accepted the physical voice experience. The starting point is the local branch `backup-before-telephony`. The current call simulator and reminder schedule do not dial or dispatch anything.
 
-## Phase 9B.3 · Sarvam AI multilingual voice preparation
+### First task
 
-1. Review `frontend/src/services/speech.ts`, Munshi and VoicePage. Baseline the existing browser recognition, speech synthesis and editable typed fallback in English, Hindi and Kannada.
-2. Before implementation, confirm the authorized Sarvam scope and available model access. Define authenticated backend transcription and synthesis requests, language handling, size limits, timeouts, cancellation and safe error responses. Keep provider credentials server-side.
-3. Require explicit consent before sending audio or text externally. Plan synthetic samples, avoid recording or logging private content and preserve human approval for financial actions.
-4. Test denial of microphone permission, unsupported languages, interrupted playback, quota and offline fallback. Verify each language on the presentation device before claiming live voice support.
+Agree on the telephony provider, supported call direction, approved test number, consent process and spending limit with the owner. Review the selected provider’s current documentation before implementation. No provider selection, paid setup, external deployment or live call is authorized by the checkpoint.
 
-No Sarvam integration or configuration was performed in Phase 9B.2.
+### Proposed verification sequence
 
-## After Phase 9B.1
+1. Design a provider adapter that keeps credentials on the backend. Separate simulated and real calls in the UI and audit history.
+2. Test with mocked calls first. Check tenant isolation, signed callbacks, duplicate events, timeouts, hang-up and cancellation. Recheck outstanding balances and approval immediately before dialing.
+3. Plan an explicitly approved call to a consenting test recipient using synthetic data. Include AI disclosure, language choice, interruption and opt-out. Avoid recording or storing raw audio by default.
+4. Keep financial calculations and payment confirmation in existing services. A spoken promise must never mark an invoice paid. Re-run the [browser voice rehearsal](docs/EXTERNAL_CONFIGURATION.md) alongside telephony regression tests.
 
-Restart the existing launcher and rehearse the approved demo on the presentation machine. Check the synthetic image confirmation, microphone permission and speech playback in each language. Keep provider configuration private. Await approval for further integrations.
+### Separate follow-up
+
+Phase 9B.2 live Google sign-in was verified. Owner confirmation of sign-out and return to the same workspace remains separate from voice acceptance.
 
 ## Earlier Phase 9B · developer configuration
 
 1. Restart the existing launcher and rehearse [the local sequence](docs/DEMO_READINESS.md) without credentials. Preserve the seeded database and edited workspace.
 2. Follow [the configuration matrix](docs/EXTERNAL_CONFIGURATION.md) for Gemini routing, image extraction and optional Google sign-in. Test one integration at a time using synthetic data. Do not commit configuration.
-3. Verify real microphone permissions and playback on the presentation machine. Sarvam and outbound channels require code and explicit provider selection first. The local schedule does not dispatch.
+3. Verify real microphone permissions and playback on the presentation machine. Outbound channels require code and explicit provider selection first. The local schedule does not dispatch.
 4. Continue native-language and accessibility review, especially raw evidence and failure states. Keep demo and provider status distinct.
 
 ## Earlier Phase 8 checklist

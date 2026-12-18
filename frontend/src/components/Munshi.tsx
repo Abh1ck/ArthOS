@@ -2,17 +2,21 @@ import { specialists } from '../specialists'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { Maximize2, Minus, Mic, Send, Volume2, Plus, X, History } from 'lucide-react'
+import { Maximize2, Minus, Send, Plus, X, History } from 'lucide-react'
 import { thread, chooseThread, command } from '../services/munshi'
 import { Mark } from './Marks'
-import { t, locales, useLocale, languages } from '../i18n'
+import { t, useLocale, languages } from '../i18n'
 import { chat, useApi, type Page } from '../services/api'
 import { type Owner, details, saveProfile, problem } from '../services/owner'
 import { Payment } from './Payment'
-import { speech, type Recognition } from '../services/speech'
+import { stopVoice } from '../services/speech'
+import { ReplyDetails } from '../components/ReplyDetails'
+import type { ReplyLanguage } from '../services/sarvam'
+import { VoiceControls } from './VoiceControls'
+import type { SpeechMessage } from '../services/sarvam'
 import { Button } from './ui'
 
-type Conversation = { id: string; title: string; messages: { role: string; content: string }[] }
+type Conversation = { id: string; title: string; messages: (SpeechMessage & { role: string })[] }
 export function Floating({ owner, profile }: { owner: Owner; profile: () => void }) {
   const navigate = useNavigate()
   const { language } = useLocale(),
@@ -31,17 +35,18 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
   const id = thread((s) => s.id)
   const q = useApi<Page<Conversation>>('/conversations?page_size=100')
   const messages = q.data?.items.find((x) => x.id === id)?.messages || []
-  const answer = messages.filter((x) => x.role === 'assistant').at(-1)?.content
-  const mic = useRef<Recognition | null>(null),
-    end = useRef<HTMLDivElement>(null)
-  const Engine = speech.recognition()
+  const answer = messages.filter((x) => x.role === 'assistant').at(-1)
+  const end = useRef<HTMLDivElement>(null)
+  const [listening, setListening] = useState(false)
+  const [detected, setDetected] = useState<ReplyLanguage>()
+  const [override, setOverride] = useState<ReplyLanguage>()
+  const [autoId, setAutoId] = useState<string>()
   useEffect(() => {
     sessionStorage.setItem('welcome', '1')
     const timer = setTimeout(() => greet(false), 6500)
     return () => {
       clearTimeout(timer)
-      mic.current?.abort()
-      speech.playback()?.cancel()
+      stopVoice()
       chooseThread()
     }
   }, [])
@@ -83,10 +88,11 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
   function hide() {
     greet(false)
     toggle(false)
-    speech.playback()?.cancel()
-    mic.current?.abort()
+    stopVoice()
   }
   function reset() {
+    stopVoice()
+    setDetected(undefined)
     chooseThread()
     set('')
     pay(false)
@@ -96,50 +102,9 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
     propose(undefined)
     status('Ready')
   }
-  function listen() {
-    if (!Engine) return
-    if (state === 'Listening') {
-      mic.current?.stop()
-      return
-    }
-    speech.playback()?.cancel()
-    fail('')
-    try {
-      const r = new Engine()
-      mic.current = r
-      r.lang = locales[language]
-      r.onresult = (e) => {
-        set(e.results[0][0].transcript)
-        fail(t('Review the transcript before submitting'))
-      }
-      r.onerror = () => {
-        status('Error')
-        fail(t('Speech unavailable · type instead'))
-      }
-      r.onend = () => status((s) => (s === 'Listening' ? 'Ready' : s))
-      r.start()
-      status('Listening')
-    } catch {
-      status('Error')
-      fail(t('Speech unavailable · type instead'))
-    }
-  }
-  function speak(text: string) {
-    if (!speech.playback()) return
-    speech.playback()?.cancel()
-    if (state === 'Speaking') {
-      status('Ready')
-      return
-    }
-    const u = speech.utterance(text)
-    u.lang = locales[language]
-    u.onend = () => status('Ready')
-    u.onerror = () => status('Error')
-    status('Speaking')
-    speech.playback()?.speak(u)
-  }
+  const pending = useRef(false)
   async function submit(text: string) {
-    if (!text.trim() || state === 'Processing' || state === 'Listening') return
+    if (!text.trim() || pending.current || state === 'Processing' || listening) return
     fail('')
     propose(undefined)
     browse(false)
@@ -163,17 +128,22 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
       return
     }
     if (command(text)) return
+    pending.current = true
     status('Processing')
     try {
-      const reply = await chat(text, language, id, undefined, undefined, page)
+      stopVoice()
+      const reply = await chat(text, override, id, undefined, undefined, page, detected)
+      setAutoId(reply.message_id)
       set('')
       chooseThread(reply.conversation_id)
       source(reply.mode)
       status(reply.failed ? 'Error' : 'Saved')
-      if (owner.voice && !muted && document.querySelector('.popup')) speak(reply.answer)
+      setDetected(undefined)
     } catch (e) {
       status('Error')
       fail(problem(e))
+    } finally {
+      pending.current = false
     }
   }
   const quick = specialists.find((a) => a[0] === page) || specialists[0]
@@ -259,6 +229,8 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                       key={c.id}
                       variant="secondary"
                       onClick={() => {
+                        stopVoice()
+                        setDetected(undefined)
                         chooseThread(c.id)
                         browse(false)
                       }}
@@ -279,9 +251,9 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                     </>
                   )}
                   {messages.map((m, i) => (
-                    <p key={i} className={m.role === 'user' ? 'mine' : ''}>
+                    <div key={i}><p className={m.role === 'user' ? 'mine' : ''}>
                       {m.content}
-                    </p>
+                    </p><ReplyDetails rows={m.details} /></div>
                   ))}
                   {proposal && (
                     <Button
@@ -332,7 +304,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                 }}
               >
                 <small role="status">
-                  {t(state)} · {t(mode || 'Browser speech')}
+                  {t(state)} {mode && ' · ' + t(mode)}
                 </small>
                 <textarea
                   className="entry"
@@ -340,39 +312,26 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                   aria-label={t('Message Munshi')}
                   placeholder={t('Message Munshi')}
                   value={input}
-                  onChange={(e) => set(e.target.value)}
+                  disabled={listening}
+                  onChange={(e) => { setDetected(undefined); set(e.target.value) }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    if (e.key === 'Enter' && !e.repeat && !e.shiftKey && !e.nativeEvent.isComposing) {
                       e.preventDefault()
                       void submit(input)
                     }
                   }}
                 />
+                <VoiceControls draft={input} autoId={autoId} answer={answer}
+                  onLanguage={(value) => setOverride(value === 'Auto' ? undefined : value)} language={language} muted={muted}
+                  disabled={state === 'Processing'} onBusy={setListening}
+                  onText={(text, lang) => { set(text); setDetected(lang) }} />
                 <div className="row between">
-                  <button
-                    type="button"
-                    className="icon-button"
-                    disabled={!Engine}
-                    onClick={listen}
-                    aria-label={t('Request microphone access')}
-                  >
-                    <Mic />
-                  </button>
-                  <button
-                    type="button"
-                    className="icon-button"
-                    disabled={muted || !answer || !speech.playback()}
-                    aria-label={t(state === 'Speaking' ? 'Stop playback' : 'Read aloud')}
-                    onClick={() => answer && speak(answer)}
-                  >
-                    <Volume2 />
-                  </button>
                   <button
                     type="button"
                     aria-pressed={muted}
                     onClick={() => {
                       mute(!muted)
-                      speech.playback()?.cancel()
+                      stopVoice()
                       status('Ready')
                     }}
                     disabled={state === 'Processing'}
@@ -380,7 +339,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                     {t(muted ? 'Unmute' : 'Mute')}
                   </button>
                   <Button
-                    disabled={!input.trim() || state === 'Processing' || state === 'Listening'}
+                    disabled={!input.trim() || state === 'Processing' || listening}
                     aria-label={t('Send message')}
                   >
                     <Send size={17} />

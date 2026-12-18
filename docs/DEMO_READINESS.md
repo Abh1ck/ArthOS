@@ -67,11 +67,11 @@ Select the indicated response language, edit the transcript and submit. Browser 
 | Input | Evidence to inspect |
 |---|---|
 | English · “Check settlement variance” | ₹2,500 and the discrepancy reference |
-| Hindi · “बकाया कितना है?” | बकाया and the conditional recovery amount |
+| Hindi · “बकाया कितना है?” | बकाया and the outstanding amount |
 | Kannada · “ನಗದು ಎಷ್ಟು?” | ನಗದು and ₹50,000 cash |
-| Hinglish · “Bakaya kitna hai?” | Hindi answer with outstanding dues |
+| Hinglish · “Bakaya kitna hai?” | Hinglish answer with outstanding dues |
 
-Auto uses the preferred language as a recognition hint and examines the returned text. Test Read aloud and Stop playback on the demonstration device. Automated permission, recognition and playback tests use mocks. A physical microphone, installed voices and acoustic language identification have not been verified.
+Auto evaluates each message independently. The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers. Repeat the [microphone rehearsal](EXTERNAL_CONFIGURATION.md) when changing devices. Telephone calls remain simulated.
 
 ## Combined Munshi sequence
 

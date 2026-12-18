@@ -27,9 +27,12 @@ export function command(query: string) {
   }
   return false
 }
-export function detect(text: string, preferred: Language): Language {
+export function detect(text: string, preferred: Language): Language | 'Hinglish' {
+  if (/\b(nanna|eshtu|nagadu|beku)\b/i.test(text)) return 'Kannada'
+  if (/\b(cash|balance|business|customer|sales|profit|payment)\b/i.test(text)
+    && /[ऀ-ॿ]|\b(mera|kitna|kitni|hai|mere|mujhe|kya|batao)\b/i.test(text)) return 'Hinglish'
   if (/[ಀ-೿]/.test(text)) return 'Kannada'
   if (/[ऀ-ॿ]|\b(kitna|baki|karo|paise|paanch|bakaya|mera|hai|karunga|kiye|mila)\b/i.test(text)) return 'Hindi'
-  if (/\b(show|how|what|please|my|which)\b/i.test(text)) return 'English'
+  if (/[a-z]/i.test(text)) return 'English'
   return preferred
 }

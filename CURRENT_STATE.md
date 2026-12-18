@@ -1,4 +1,10 @@
-# Current state · 17 December 2026
+# Current state · 18 December 2026
+
+## Phase 9B.2 · live Google sign-in verified, repeat login pending
+
+The launcher serves the updated API and reports Google enabled for http://127.0.0.1:5173. The callback previously skipped availability detection and could show a false configuration message after an error. Duplicate emails now show recovery instructions. Password owners must explicitly confirm their existing password to link a verified Google identity. New Google owners start in a separate empty merchant with the profile drawer open.
+
+64 backend and 26 frontend tests passed. Edge exercised manual registration, profile persistence, logout, password login, reload and Google redirect initiation. Token exchange and identity tests used test doubles. TypeScript, lint, build, live Gemini routing and seed integrity passed. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. Next, see [the remaining check and Phase 9B.3 preparation](NEXT_STEPS.md).
 
 ## Phase 9B.1 · 17 December 2026
 

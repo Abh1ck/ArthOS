@@ -1,5 +1,18 @@
 # Next steps
 
+## Phase 9B.2
+
+Sign out of ArthOS, confirm the dashboard is protected, then use the same Google account and confirm the original workspace opens without new onboarding.
+
+## Phase 9B.3 · Sarvam AI multilingual voice preparation
+
+1. Review `frontend/src/services/speech.ts`, Munshi and VoicePage. Baseline the existing browser recognition, speech synthesis and editable typed fallback in English, Hindi and Kannada.
+2. Before implementation, confirm the authorized Sarvam scope and available model access. Define authenticated backend transcription and synthesis requests, language handling, size limits, timeouts, cancellation and safe error responses. Keep provider credentials server-side.
+3. Require explicit consent before sending audio or text externally. Plan synthetic samples, avoid recording or logging private content and preserve human approval for financial actions.
+4. Test denial of microphone permission, unsupported languages, interrupted playback, quota and offline fallback. Verify each language on the presentation device before claiming live voice support.
+
+No Sarvam integration or configuration was performed in Phase 9B.2.
+
 ## After Phase 9B.1
 
 Restart the existing launcher and rehearse the approved demo on the presentation machine. Check the synthetic image confirmation, microphone permission and speech playback in each language. Keep provider configuration private. Await approval for further integrations.

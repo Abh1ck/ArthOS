@@ -5,9 +5,9 @@ import { Brand } from '../components/Marks'
 import { ThemeToggle } from '../components/ThemeToggle'
 import { Button } from '../components/ui'
 import { Choices, Fields } from '../components/Owner'
-import { authenticate, empty, problem } from '../services/owner'
+import { authenticate, authResponse, empty, problem, type GoogleLink } from '../services/owner'
 import { t, useLocale, prefer } from '../i18n'
-import { baseUrl, login } from '../services/api'
+import { baseUrl, beginSession, login } from '../services/api'
 const merchants = [
   ['Sharma Electronics', '2f42d85d-4ea0-595f-93af-5942b83ebdd2', 'owner+sh@arthos-demo.invalid'],
   ['Gupta Fashion Store', '5fca04a4-057b-5d35-a86d-5e6e0072bbae', 'owner+gf@arthos-demo.invalid'],
@@ -25,13 +25,33 @@ export function LoginPage() {
     [password, setPassword] = useState(''),
     [again, confirm] = useState('')
   const route = useLocation()
-  const [error, fail] = useState(route.state?.invalid ? t('Invalid sign-in details') : ''),
-    [busy, wait] = useState(false),
-    [google, enable] = useState(false)
+  const [callback] = useState(() => {
+    if (path !== '/oauth/callback') return null
+    const query = new URLSearchParams(location.search)
+    const state = sessionStorage.getItem('state')
+    return !!(state && sessionStorage.getItem('proof') && query.get('state') === state && query.get('code'))
+  })
+  const [error, fail] = useState(callback === false ? t('Invalid sign-in attempt')
+    : route.state?.invalid ? t('Invalid sign-in details') : ''),
+    [busy, wait] = useState(callback === true),
+    [google, enable] = useState<'loading' | 'ready' | 'disabled' | 'offline'>('loading'),
+    [link, setLink] = useState<GoogleLink>()
+  async function checkGoogle() {
+    enable('loading')
+    try {
+      const response = await fetch(baseUrl + '/auth/google', { cache: 'no-store' })
+      if (!response.ok) throw Error()
+      const config = await response.json()
+      enable(config.enabled ? 'ready' : 'disabled')
+    } catch {
+      enable('offline')
+    }
+  }
   const started = useRef(false)
   useEffect(() => {
     if (started.current) return
     started.current = true
+    void checkGoogle()
     if (path === '/oauth/callback') {
       const query = new URLSearchParams(location.search)
       const state = sessionStorage.getItem('state'),
@@ -39,17 +59,23 @@ export function LoginPage() {
       sessionStorage.removeItem('state')
       sessionStorage.removeItem('proof')
       window.history.replaceState({}, '', '/login')
-      if (state && proof && query.get('state') === state && query.get('code')) {
-        void authenticate('/auth/google/finish', { state, proof, code: query.get('code') })
-          .then(() => navigate('/dashboard', { replace: true }))
+      if (callback) {
+        void authResponse('/auth/google/finish', { state, proof, code: query.get('code'), language })
+          .then((result) => {
+            if (result.link_ticket) {
+              setLink(result)
+              setEmail(result.email)
+              return
+            }
+            if (!result.access_token || !result.expires_in) throw Error('Invalid sign-in attempt')
+            beginSession(result)
+            navigate('/dashboard', { replace: true, state: { onboarding: result.onboarding } })
+          })
           .catch((e) => fail(problem(e)))
-      } else navigate('/login', { replace: true, state: { invalid: true } })
-    } else
-      void fetch(baseUrl + '/auth/google')
-        .then((r) => r.json())
-        .then((x) => enable(x.enabled))
-        .catch(() => enable(false))
-  }, [navigate, path])
+          .finally(() => wait(false))
+      }
+    }
+  }, [navigate, path, language, callback])
   async function submit(action: () => Promise<void>) {
     wait(true)
     fail('')
@@ -57,6 +83,7 @@ export function LoginPage() {
       await action()
       navigate('/dashboard', { replace: true })
     } catch (e) {
+      if (register) go(0)
       fail(problem(e))
     } finally {
       wait(false)
@@ -95,6 +122,7 @@ export function LoginPage() {
           </>
         )}
         {error && <div role="alert">{error}</div>}
+        {link && <p>{t('Confirm your existing password to link this Google account.')}</p>}
         <form
           className="stack"
           onSubmit={(e) => {
@@ -109,7 +137,8 @@ export function LoginPage() {
               return
             }
             void submit(() =>
-              authenticate(register ? '/auth/register' : '/auth/login', {
+              authenticate(link ? '/auth/google/link' : register ? '/auth/register' : '/auth/login', {
+                ...(link ? { ticket: link.link_ticket } : {}),
                 email,
                 password,
                 ...(register ? { profile: form } : {}),
@@ -125,6 +154,7 @@ export function LoginPage() {
                 <input
                   name="email"
                   type="email"
+                  readOnly={!!link}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   autoComplete="username"
@@ -180,7 +210,7 @@ export function LoginPage() {
             </>
           )}
           <Button disabled={busy}>
-            {t(busy ? 'Connecting…' : register ? (step === 2 ? 'Create account' : 'Next') : 'Sign in')}
+            {t(busy ? 'Connecting…' : link ? 'Link Google and sign in' : register ? (step === 2 ? 'Create account' : 'Next') : 'Sign in')}
           </Button>
           {register && step > 0 && (
             <Button variant="secondary" type="button" onClick={() => go(step - 1)}>
@@ -188,26 +218,33 @@ export function LoginPage() {
             </Button>
           )}
         </form>
-        {google ? (
+        {link ? (
+          <Button variant="secondary" onClick={() => navigate('/login', { replace: true })}>
+            {t('Cancel')}
+          </Button>
+        ) : google === 'ready' ? (
           <Button
             variant="secondary"
+            disabled={busy}
             onClick={async () => {
+              wait(true)
               try {
-                const r = await fetch(baseUrl + '/auth/google/start', { method: 'POST' })
-                if (!r.ok) throw Error('Invalid sign-in details')
-                const x = await r.json()
+                const x = await authResponse('/auth/google/start', {})
                 sessionStorage.setItem('state', x.state)
                 sessionStorage.setItem('proof', x.proof)
                 location.assign(x.url)
               } catch (e) {
+                wait(false)
                 fail(problem(e))
               }
             }}
           >
             {t('Continue with Google')}
           </Button>
+        ) : google === 'offline' ? (
+          <Button variant="secondary" onClick={checkGoogle}>{t('Retry Google sign-in check')}</Button>
         ) : (
-          <small className="subtle">{t('Google sign-in needs configuration')}</small>
+          <small className="subtle">{t(google === 'loading' ? 'Connecting…' : 'Google sign-in needs configuration')}</small>
         )}
         {!register && (
           <details>

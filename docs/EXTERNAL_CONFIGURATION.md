@@ -1,6 +1,14 @@
 # Phase 9B · External configuration
 
-**Phase 9A runs locally without provider credentials.** No provider account was provisioned or charged. The dashboard links below are for the developer. Twilio and SendGrid are examples for evaluating missing channels, not selected or connected services. Outside the Phase 9B.1 Gemini trial, live provider behavior, account entitlements, pricing, free allowances and region-specific sender requirements were not tested. Verify them in each account before enabling usage.
+**Phase 9A runs locally without provider credentials.** No provider account was provisioned or charged. The dashboard links below are for the developer. Twilio and SendGrid are examples for evaluating missing channels, not selected or connected services. Outside the Gemini and Google sign-in checks, live provider behavior, account entitlements, pricing, free allowances and region-specific sender requirements were not tested. Verify them in each account before enabling usage.
+
+## Phase 9B.2 · local Google sign-in
+
+The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. Sign out of ArthOS, confirm the dashboard is protected, then use the same Google account and confirm the original workspace opens without new onboarding.
+
+Use the same browser tab and `http://127.0.0.1:5173` throughout. Set the authorized redirect to `http://127.0.0.1:5173/oauth/callback`. Restart `.\Start-ArthOS.ps1` after changes. The launcher runs the API from backend against workspace.db. `GET /api/v1/auth/google` indicates settings presence only. A transient availability failure offers a retry.
+
+Choose Continue with Google on Sign in or Create account. Complete consent within five minutes. A new verified identity receives a separate empty merchant. Complete business details in the profile drawer. If an existing password account has the same email, confirm its password and explicitly choose Link Google and sign in. A different linked identity cannot replace the original. Use the original method if you decline linking. Repeat sign-in checks the Google subject. Confirm sign-out and return to the same workspace. Never share callback URLs, session tokens, authorization codes or passwords.
 
 ## Phase 9B.1 · Gemini rehearsal
 

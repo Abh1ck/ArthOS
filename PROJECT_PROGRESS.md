@@ -1,5 +1,13 @@
 # Project progress
 
+## Phase 9B.2 · 18 December 2026
+
+- Confirmed ignored backend environment loading, launcher working directory, exact callback origin, CORS and workspace migration 81ad708cf100. The original 409 was emitted by account conflicts. The exact historical input was unavailable. Google configuration was enabled during investigation.
+- Updated backend/app/api/v1/accounts.py for single-use callback state, explicit password-confirmed Google linking, separate onboarding, duplicate and field errors. Updated LoginPage.tsx, Shell.tsx, services/owner.ts and phrases.ts for retry, onboarding and localized guidance. Added test_oauth.py and LoginPage.test.tsx. No schema changes.
+- 64 backend and 26 frontend tests passed. Edge verified manual registration through re-login and refresh, both Google buttons and the authorization redirect before account selection. Mocked exchange and identity validation covered state, proof, expiry, nonce, unverified email, replay, account collision, linking and repeat sessions. TypeScript, lint, build, Alembic, Gemini connectivity and original fixture fingerprint passed. Existing TestClient and bundle warnings remain.
+- Restarted with Start-ArthOS.ps1. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation.
+- Checkpoint includes the existing browser speech adapter imported by Munshi and VoicePage plus earlier rehearsal and receipt tests so a checkout includes the tested baseline. Phase 9B.3 is planned only.
+
 ## Phase 9B.1 · 17 December 2026
 
 - Updated backend services providers.py, orchestrator.py and agents.py plus api/v1/agent_routes.py. Used a compatible JSON schema with strict local parsing, bounded retries, scoped context, explicit language selection and safe diagnostics. The live model selected financial analysis, collection priorities, settlement checks, receipt risk and growth through Munshi and the voice coordinator. Speech hardware was outside the REST rehearsal.

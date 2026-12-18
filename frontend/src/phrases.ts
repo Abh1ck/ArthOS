@@ -1,4 +1,72 @@
 export const phrases:Record<string,[string,string]> = {
+ "Email already registered. Sign in instead.": [
+  "ईमेल पहले से पंजीकृत है। साइन इन करें।",
+  "ಈ ಇಮೇಲ್ ಈಗಾಗಲೇ ನೋಂದಣಿಯಾಗಿದೆ. ಸೈನ್ ಇನ್ ಮಾಡಿ."
+ ],
+ "Enter 7 to 15 phone digits.": [
+  "फ़ोन नंबर में 7 से 15 अंक डालें।",
+  "ಫೋನ್ ಸಂಖ್ಯೆಯಲ್ಲಿ 7 ರಿಂದ 15 ಅಂಕಿಗಳನ್ನು ನಮೂದಿಸಿ."
+ ],
+ "Choose a password with non-space characters.": [
+  "पासवर्ड में केवल खाली जगह न रखें।",
+  "ಪಾಸ್‌ವರ್ಡ್‌ನಲ್ಲಿ ಕೇವಲ ಖಾಲಿ ಜಾಗ ಬಿಡಬೇಡಿ."
+ ],
+ "Use the original sign-in method for this email.": [
+  "इस ईमेल के लिए मूल साइन इन विधि चुनें।",
+  "ಈ ಇಮೇಲ್‌ಗೆ ಮೂಲ ಸೈನ್ ಇನ್ ವಿಧಾನ ಬಳಸಿ."
+ ],
+ "Enter a valid email address.": [
+  "सही ईमेल पता लिखें।",
+  "ಸರಿಯಾದ ಇಮೇಲ್ ವಿಳಾಸ ನಮೂದಿಸಿ."
+ ],
+ "Use 10 to 128 characters for your password.": [
+  "पासवर्ड में 10 से 128 अक्षर रखें।",
+  "ಪಾಸ್‌ವರ್ಡ್‌ಗೆ 10 ರಿಂದ 128 ಅಕ್ಷರ ಬಳಸಿ."
+ ],
+ "Enter your full name, up to 160 characters.": [
+  "पूरा नाम लिखें, अधिकतम 160 अक्षर।",
+  "ಪೂರ್ಣ ಹೆಸರು ನಮೂದಿಸಿ, ಗರಿಷ್ಠ 160 ಅಕ್ಷರಗಳು."
+ ],
+ "Enter a business name, up to 160 characters.": [
+  "व्यवसाय का नाम लिखें, अधिकतम 160 अक्षर।",
+  "ವ್ಯಾಪಾರದ ಹೆಸರು ನಮೂದಿಸಿ, ಗರಿಷ್ಠ 160 ಅಕ್ಷರಗಳು."
+ ],
+ "Enter a 15-character GSTIN or leave it blank.": [
+  "15 अक्षरों का GSTIN डालें या खाली छोड़ें।",
+  "15 ಅಕ್ಷರಗಳ GSTIN ನಮೂದಿಸಿ ಅಥವಾ ಖಾಲಿ ಬಿಡಿ."
+ ],
+ "Choose English, Hindi or Kannada.": [
+  "अंग्रेज़ी, हिंदी या कन्नड़ चुनें।",
+  "ಇಂಗ್ಲಿಷ್, ಹಿಂದಿ ಅಥವಾ ಕನ್ನಡ ಆಯ್ಕೆಮಾಡಿ."
+ ],
+ "Check your business details and field lengths.": [
+  "व्यवसाय का विवरण और अक्षर सीमा जाँचें।",
+  "ವ್ಯಾಪಾರದ ವಿವರಗಳು ಮತ್ತು ಅಕ್ಷರ ಮಿತಿ ಪರಿಶೀಲಿಸಿ."
+ ],
+ "Confirm your existing password to link this Google account.": [
+  "यह Google खाता जोड़ने के लिए मौजूदा पासवर्ड दर्ज करें।",
+  "ಈ Google ಖಾತೆ ಜೋಡಿಸಲು ಈಗಿನ ಪಾಸ್‌ವರ್ಡ್ ನಮೂದಿಸಿ."
+ ],
+ "Link Google and sign in": [
+  "Google जोड़ें और साइन इन करें",
+  "Google ಜೋಡಿಸಿ ಮತ್ತು ಸೈನ್ ಇನ್ ಮಾಡಿ"
+ ],
+ "Retry Google sign-in check": [
+  "Google साइन इन की उपलब्धता फिर जाँचें",
+  "Google ಸೈನ್ ಇನ್ ಲಭ್ಯತೆ ಮತ್ತೆ ಪರಿಶೀಲಿಸಿ"
+ ],
+ "Invalid sign-in attempt": [
+  "साइन इन अनुरोध अमान्य है या समय समाप्त हुआ। फिर प्रयास करें।",
+  "ಸೈನ್ ಇನ್ ವಿನಂತಿ ಅಮಾನ್ಯ ಅಥವಾ ಅವಧಿ ಮೀರಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+ ],
+ "Google sign-in failed": [
+  "Google साइन इन विफल हुआ। फिर प्रयास करें।",
+  "Google ಸೈನ್ ಇನ್ ವಿಫಲವಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+ ],
+ "Too many attempts. Try again shortly.": [
+  "बहुत अधिक प्रयास। थोड़ी देर बाद फिर कोशिश करें।",
+  "ಹೆಚ್ಚು ಪ್ರಯತ್ನಗಳು. ಸ್ವಲ್ಪ ಸಮಯದ ನಂತರ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ."
+ ],
  "Send this synthetic receipt to Gemini? Never upload personal data.": [
   "यह काल्पनिक रसीद Gemini को भेजें? निजी जानकारी कभी अपलोड न करें।",
   "ಈ ಮಾದರಿ ರಸೀದಿಯನ್ನು Gemini ಗೆ ಕಳುಹಿಸಬೇಕೇ? ವೈಯಕ್ತಿಕ ಮಾಹಿತಿ ಅಪ್‌ಲೋಡ್ ಮಾಡಬೇಡಿ."

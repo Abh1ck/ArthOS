@@ -1,5 +1,9 @@
 # Known limitations
 
+## Phase 9B.2
+
+The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation.
+
 ## Phase 9B.1
 
 Gemini routing uses a limited vocabulary and a single prior topic. It can select extra specialists. Financial explanations use validated local templates, so unrestricted conversation and reference resolution are limited. Hinglish can select Hindi when no preference is sent. Receipt transcription can be wrong. Review fields manually and never treat a ledger comparison as bank verification. Live tests used synthetic inputs via authenticated REST. Physical audio and browser confirmation interaction remain unverified.
@@ -13,7 +17,7 @@ Gemini routing uses a limited vocabulary and a single prior topic. It can select
 
 ## Earlier limitations
 
-Phase 8 still needs complete language coverage of backend diagnostics, historical evidence, formatting and some controls. Existing messages and merchant identifiers retain their original content. Google OAuth needs real credentials and a live test. Browser recognition is locale-hinted and detection uses the returned transcript. The scheduler has no delivery worker or real-time phone agent. Typed simulation can propose a date and record schedule notes. No provider verification or live transfer occurs. See [Phase 8](docs/PHASE8.md).
+Phase 8 still needs complete language coverage of backend diagnostics, historical evidence, formatting and some controls. Existing messages and merchant identifiers retain their original content. See the [Google verification record](docs/EXTERNAL_CONFIGURATION.md). Browser recognition is locale-hinted and detection uses the returned transcript. The scheduler has no delivery worker or real-time phone agent. Typed simulation can propose a date and record schedule notes. No provider verification or live transfer occurs. See [Phase 8](docs/PHASE8.md).
 
 
 - Local synthetic demo only. The shared login secret and sessionStorage bearer are unsuitable for production. There is no production identity service. Sign out before handing the browser to someone else.

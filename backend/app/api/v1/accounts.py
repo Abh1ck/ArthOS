@@ -114,7 +114,7 @@ def issue(db, uid):
 
 def create_owner(db, email, profile, password=None, google_id=None):
     if db.scalar(select(User.id).where(User.email==email)):
-        raise HTTPException(409,"Account cannot be created")
+        raise HTTPException(409,"Email already registered. Sign in instead.")
     m = Merchant(name=profile.shop,owner_name=profile.name,phone=profile.phone,address=profile.address,
                  default_language=profile.language,email=email)
     db.add(m)
@@ -127,7 +127,7 @@ def create_owner(db, email, profile, password=None, google_id=None):
         db.execute(accounts.insert().values(user_id=user.id,email=email,password_hash=password,
                                             google_id=google_id,profile=profile.model_dump()))
     except IntegrityError:
-        raise HTTPException(409,"Account cannot be created") from None
+        raise HTTPException(409,"Email already registered. Sign in instead.") from None
     db.add(audit_log(merchant_id=m.id,actor_type="user",actor_user_id=user.id,
                      action="account.created",entity_type="user",entity_id=user.id))
     return issue(db,user.id)
@@ -136,8 +136,10 @@ def create_owner(db, email, profile, password=None, google_id=None):
 @router.post("/auth/register",status_code=201)
 def register(data: Registration, request: Request, db: DB):
     throttle(request)
-    if not re.fullmatch(r"\+?[0-9]{7,15}",data.profile.phone) or not data.password.strip():
-        raise HTTPException(422,"Check phone and password")
+    if not re.fullmatch(r"\+?[0-9]{7,15}",data.profile.phone):
+        raise HTTPException(422,"Enter 7 to 15 phone digits.")
+    if not data.password.strip():
+        raise HTTPException(422,"Choose a password with non-space characters.")
     return create_owner(db,data.email,data.profile,hashed(data.password))
 
 
@@ -253,7 +255,9 @@ async def avatar(request: Request,actor: Actor,db: DB):
 
 
 def configured(config):
-    return bool(config.google_client_id and config.google_client_secret and config.google_redirect_uri)
+    return bool(config.google_client_id and config.google_client_id.strip()
+                and config.google_client_secret and config.google_client_secret.get_secret_value().strip()
+                and config.google_redirect_uri and config.google_redirect_uri.strip())
 
 
 @router.get("/auth/google")
@@ -273,12 +277,13 @@ def start_google(request: Request, db: DB):
     db.execute(oauth.insert().values(state=fingerprint(state),nonce=nonce,proof=fingerprint(proof),
                                      expires=utc_now()+timedelta(minutes=5)))
     params=dict(client_id=c.google_client_id,redirect_uri=c.google_redirect_uri,response_type="code",
-                scope="openid email profile",nonce=nonce,state=state,code_challenge=challenge,code_challenge_method="S256")
+                prompt="select_account",scope="openid email profile",nonce=nonce,state=state,code_challenge=challenge,code_challenge_method="S256")
     return dict(url="https://accounts.google.com/o/oauth2/v2/auth?"+urlencode(params),state=state,proof=proof)
 
 
 class Callback(Input):
-    code:str=Field(max_length=4096)
+    language: Literal["English","Hindi","Kannada"] = "English"
+    code:str=Field(min_length=1,max_length=4096)
     state:str=Field(max_length=128)
     proof:str=Field(max_length=128)
 
@@ -291,8 +296,11 @@ def finish_google(data: Callback,request: Request,db: DB):
     c=request.app.state.settings
     if not configured(c):
         raise HTTPException(503,"Google sign-in needs configuration")
-    attempt=db.execute(oauth.delete().where(oauth.c.state==fingerprint(data.state),
-        oauth.c.proof==fingerprint(data.proof),oauth.c.expires>utc_now()).returning(oauth.c.nonce)).first()
+    # Consume before network I/O, including for denied or invalid exchanges.
+    with request.app.state.session_factory.begin() as store:
+        attempt = store.execute(oauth.delete().where(
+            oauth.c.state == fingerprint(data.state), oauth.c.proof == fingerprint(data.proof),
+            oauth.c.expires > utc_now()).returning(oauth.c.nonce)).first()
     if not attempt:
         raise HTTPException(400,"Invalid sign-in attempt")
     try:
@@ -303,7 +311,9 @@ def finish_google(data: Callback,request: Request,db: DB):
         if claims["nonce"]!=attempt.nonce or claims["email_verified"] is not True or not claims["sub"]:
             raise ValueError
         email=claims["email"].strip().casefold()
-        if email.endswith(".invalid"):
+        if not isinstance(claims["sub"], str) or len(claims["sub"]) > 255:
+            raise ValueError
+        if len(email) > 254 or Credentials.email_key(email) != email:
             raise ValueError
     except Exception:
         raise HTTPException(401,"Google sign-in failed") from None
@@ -313,4 +323,55 @@ def finish_google(data: Callback,request: Request,db: DB):
                 User.id==uid,User.is_active,Merchant.is_active)):
             raise HTTPException(401,"Google sign-in failed")
         return issue(db,uid)
-    return create_owner(db,email,Profile(name=claims.get("name") or email,shop="My business"),google_id=claims["sub"])
+    account = db.execute(select(accounts).where(accounts.c.email == email)).first()
+    if account:
+        if account.google_id or not account.password_hash:
+            raise HTTPException(409, "Use the original sign-in method for this email.")
+        # A verified email alone cannot grant access. Bind the pending subject
+        # to this exact password account and a separate one-time secret.
+        ticket = secrets.token_urlsafe(48)
+        db.execute(oauth.insert().values(
+            state=fingerprint("link:" + ticket), nonce=claims["sub"],
+            proof=link_binding(account), expires=utc_now() + timedelta(minutes=5)))
+        return dict(link_ticket=ticket, email=email)
+    name = str(claims.get("name") or "").strip() or email
+    profile = Profile(name=name[:160], shop="My business", language=data.language)
+    return dict(**create_owner(db, email, profile, google_id=claims["sub"]), onboarding=True)
+
+
+def link_binding(account):
+    return fingerprint(f"owner:{account.user_id}:{account.email}:{account.password_hash}")
+
+
+class LinkGoogle(Credentials):
+    ticket: str = Field(min_length=64, max_length=64)
+
+
+@router.post("/auth/google/link")
+def link_google(data: LinkGoogle, request: Request, db: DB):
+    throttle(request)
+    account = db.execute(select(accounts).where(accounts.c.email == data.email)).first()
+    if not matches(data.password, account.password_hash if account else None):
+        raise HTTPException(401, "Invalid sign-in details")
+    user = db.scalar(select(User).join(Merchant, User.merchant_id == Merchant.id).where(
+        User.id == account.user_id, User.is_active, Merchant.is_active, User.email == account.email))
+    if not user or account.google_id or not configured(request.app.state.settings):
+        raise HTTPException(400, "Invalid sign-in attempt")
+    pending = db.execute(oauth.delete().where(
+        oauth.c.state == fingerprint("link:" + data.ticket),
+        oauth.c.proof == link_binding(account), oauth.c.expires > utc_now()
+    ).returning(oauth.c.nonce)).first()
+    if not pending:
+        raise HTTPException(400, "Invalid sign-in attempt")
+    try:
+        changed = db.execute(update(accounts).where(
+            accounts.c.user_id == user.id, accounts.c.google_id.is_(None),
+            accounts.c.password_hash == account.password_hash
+        ).values(google_id=pending.nonce))
+    except IntegrityError:
+        raise HTTPException(409, "Use the original sign-in method for this email.") from None
+    if changed.rowcount != 1:
+        raise HTTPException(400, "Invalid sign-in attempt")
+    db.add(audit_log(merchant_id=user.merchant_id, actor_type="user", actor_user_id=user.id,
+                     action="account.google_linked", entity_type="user", entity_id=user.id))
+    return issue(db, user.id)

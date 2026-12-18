@@ -54,7 +54,7 @@ export function AppShell() {
   const current = navigation.find((item) => item.path === location.pathname)
 
   const profile = useOwner()
-  const [drawer, show] = useState(false)
+  const [drawer, show] = useState(location.state?.onboarding === true)
   const [small, collapse] = useState(() => localStorage.getItem('rail') === 'small')
   useEffect(() => {
     if (profile.data) prefer(profile.data.language)

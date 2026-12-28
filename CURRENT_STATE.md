@@ -1,8 +1,20 @@
-# Current state · 18 December 2026
+# Current state · 28 December 2026
+
+## Portfolio pass V1–V6
+
+[Portfolio and capture instructions](assets/portfolio/README.md) · [Technical progress](PROJECT_PROGRESS.md)
+
+The six custom SVG marks, interactive team architecture, Munshi states, audio meters and agent results are integrated into the existing application. The local dashboard and conversations use the same merchant data and financial services. The map changes the selected example only. The active-agent endpoint returns transient status for the current authenticated actor. Stored results appear with new assistant messages.
+
+Backend verification passed with 76 tests and one warning. Frontend verification passed with 38 tests, TypeScript, lint and a production build with a bundle-size warning. Edge checked 30 dashboard layouts plus 24 conversation, voice, approval and report layouts. The original dataset passed read-only validation. Browser-native speech provides no PCM to visualize. Real microphone and Chaitra playback acceptance for this visual update remain manual.
+
+Next, review the [LinkedIn images](assets/portfolio/) and rehearse the local demo. Phase 9B.4 stays paused. No publishing, outbound calls or paid provider runs were part of the portfolio pass.
+
+## Previous voice checkpoint
 
 **Phases 9B.3 and 9B.3.1 are fully complete.** The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers.
 
-The next phase is [9B.4 · Real AI telephone calls](NEXT_STEPS.md). The local checkpoint and branch `backup-before-telephony` preserve the accepted browser voice workflow. Calling remains simulated. No telephony provider has been connected.
+The paused phase is [9B.4 · Real AI telephone calls](NEXT_STEPS.md). The local checkpoint and branch `backup-before-telephony` preserve the accepted browser voice workflow. Calling remains simulated. No telephony provider has been connected.
 
 ## Phase 9B.3.1 · complete
 

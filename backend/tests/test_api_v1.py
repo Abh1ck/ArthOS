@@ -4,7 +4,7 @@ import os
 import subprocess
 import sys
 from collections.abc import Iterator
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from uuid import UUID
 
@@ -196,8 +196,19 @@ def test_conversation_create_restore_and_archive_preserve_messages(
 
 
 def test_approval_decision_and_recovery_draft_remain_simulated(
-    api_client: tuple[TestClient, UUID, UUID, str],
+    api_client: tuple[TestClient, UUID, UUID, str], monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    # Exercise both sides of the seed's seven-day expiry without relying on wall time.
+    from app.services import approvals
+
+    clock = datetime.combine(FIXED_AS_OF + timedelta(days=1), datetime.min.time(), UTC)
+
+    class ApprovalClock(datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return clock.astimezone(tz)
+
+    monkeypatch.setattr(approvals, "datetime", ApprovalClock)
     client, token = api_client[0], api_client[3]
     headers = _auth(token)
 
@@ -217,6 +228,16 @@ def test_approval_decision_and_recovery_draft_remain_simulated(
     )
     assert decision.status_code == 200
     assert decision.json()["status"] == "rejected"
+
+    clock += timedelta(days=8)
+    expired_id = pending.json()["items"][1]["id"]
+    expired = client.post(
+        f"/api/v1/approvals/{expired_id}/decision",
+        headers=headers,
+        json={"decision": "rejected"},
+    )
+    assert expired.status_code == 200
+    assert expired.json()["status"] == "expired"
 
     candidates = client.get(
         "/api/v1/recovery/candidates",

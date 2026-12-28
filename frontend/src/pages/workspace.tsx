@@ -1,3 +1,6 @@
+import { ExecutionLine, Working } from '../components/Team'
+import { Mark } from '../components/Marks'
+import { specialists } from '../specialists'
 import { t, useLocale } from '../i18n'
 import { chooseThread } from '../services/munshi'
 import { useState, type ReactNode } from 'react'
@@ -33,7 +36,7 @@ export function Activity({ runs }: { runs: Run[] }) {
     <div className="activity-feed">
       {runs.map((r) => (
         <div className="activity-row" key={r.id}>
-          <span className="activity-dot" />
+          <Mark index={specialists.findIndex(([, name]) => name === r.name)} size={32} />
           <div>
             <strong>{t(r.name)}</strong>
             <p>
@@ -65,17 +68,19 @@ export function AgentPanel({ agent }: { agent?: string }) {
         {(agent ? [agent] : ['finance', 'recovery', 'reconciliation', 'security', 'growth', 'voice']).map(
           (k) => (
             <Button key={k} variant="secondary" disabled={run.isPending} onClick={() => run.mutate(k)}>
+              <Mark index={specialists.findIndex(([slug]) => slug === k)} size={24}/>
               {t('Run')} {t(k)}
             </Button>
           ),
         )}
       </div>
-      {run.isPending && <p role="status">{t('Running analysis…')}</p>}
+      {run.isPending && <><p role="status">{t('Running analysis…')}</p><Working surface="agent" /></>}
       {run.error && <p role="alert">{run.error.message}</p>}
       {run.data && (
         <div className="voice-response">
           <Status>{run.data.failed ? 'Failed' : run.data.mode}</Status>
           <p>{run.data.answer}</p>
+          <ExecutionLine runs={run.data.executions}/>
           <Link className="text-link" to="/assistant">
             {t('Open chat history')}
           </Link>

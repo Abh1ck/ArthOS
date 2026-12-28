@@ -6,6 +6,8 @@ import { locales, t } from '../i18n'
 import type { Language } from '../types'
 import { useApi } from '../services/api'
 import { speech, claimVoice } from '../services/speech'
+import { useWork } from '../services/work'
+import { envelope, meterPlayback } from '../services/wave'
 import { capture, voiceRequest, type ReplyLanguage, type InputLanguage, type SpeechConfig, type SpeechMessage } from '../services/sarvam'
 
 type Props = {
@@ -51,6 +53,14 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
   const waiting = ['Connecting…', 'Transcribing', 'Preparing audio'].includes(phase)
   const playing = phase === 'Speaking' || phase === 'Paused'
 
+  const [levels, setLevels] = useState<number[]>([])
+  useEffect(() => {
+    if (phase === 'Ready') return
+    const voice = recording ? 'listening' : phase === 'Speaking' ? 'speaking' : waiting ? 'thinking' : 'idle'
+    useWork.setState({voice})
+    return () => { useWork.setState({voice: ''}) }
+  }, [phase, recording, waiting])
+
   function stop() {
     job.current?.abort()
     job.current = null
@@ -72,6 +82,7 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
     job.current = controller
     controller.signal.addEventListener('abort', () => {
       setPhase('Ready')
+      setLevels([])
     })
     setHint('')
     return controller.signal
@@ -79,6 +90,7 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
   function fail(signal: AbortSignal, error: unknown) {
     if (signal.aborted) return
     stop()
+    useWork.setState({result: 'error'})
     const denied = error instanceof Error && error.name === 'NotAllowedError'
     const reason = error instanceof Error && error.name === 'TimeoutError' ? 'Speech request timed out'
       : error instanceof Error && error.name === 'Error' ? error.message : 'Speech unavailable'
@@ -130,7 +142,11 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
           if (!received) return transcribe(signal, data)
           stop()
           setHint(t('Review the transcript before submitting'))
-        }, live?.send)
+        }, pcm => {
+          if (signal.aborted) return
+          setLevels(envelope(pcm))
+          live?.send(pcm)
+        })
         if (signal.aborted) return
         finish.current = complete
       } else {
@@ -188,6 +204,7 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
       const url = URL.createObjectURL(cached.current.blob)
       const player = new Audio(url)
       audio.current = player
+      void meterPlayback(cached.current.blob, player, signal, setLevels)
       signal.addEventListener('abort', () => {
         player.pause()
         URL.revokeObjectURL(url)
@@ -237,7 +254,7 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
   const label = recording ? 'Stop recording' : 'Request microphone access'
   const action = phase === 'Speaking' ? 'Pause' : phase === 'Paused' ? 'Resume' : 'Read aloud'
   return (
-    <div className="munshi-voice">
+    <div className="munshi-voice" data-phase={phase}>
       <button type="button" className="icon-button" data-listening={recording}
         aria-label={t(label)} title={t(label)} disabled={disabled || waiting} onClick={listen}>
         {recording ? <Square /> : <Mic />}
@@ -287,7 +304,10 @@ export function VoiceControls({ answer, draft = '', autoId, recognition, onLangu
         </select>}
       </div>}
       {(hint || phase !== 'Ready' || disabled || displayLanguage) && <small role="status">
-        {recording && <span className="voice-wave" aria-hidden="true"><i /><i /><i /><i /><i /></span>}
+        {(recording || phase === 'Speaking') && levels.length > 0 &&
+          <span className="voice-wave" aria-hidden="true">
+            {levels.map((level, i) => <i key={i} style={{transform: 'scaleY(' + (.1 + level * .9) + ')'}}/>)}
+          </span>}
         {displayLanguage && t(displayLanguage)}
         {displayLanguage && (phase !== 'Ready' || hint || disabled) && ' · '}
         {recording && batch && t('Transcript after stop') + ' · '}

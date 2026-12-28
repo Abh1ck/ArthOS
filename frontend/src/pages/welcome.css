@@ -94,7 +94,6 @@
   width: 100%;
 }
 .sample button,
-.choices button,
 .showcase button {
   display: inline-flex;
   align-items: center;
@@ -122,10 +121,6 @@
 .welcome h3 {
   font-size: clamp(22px, 2vw, 32px);
   letter-spacing: -0.03em;
-}
-.choices button[aria-pressed='true'] {
-  outline: 2px solid var(--green);
-  outline-offset: 3px;
 }
 .showcase {
   margin-top: 26px;
@@ -189,11 +184,12 @@
   .welcome header .row {
     gap: 4px;
   }
-  .choices {
-    gap: 8px;
+  .stage:before {
+    inset: 0 8px;
+    transform: rotate(-3deg);
   }
-  .choices button {
-    padding: 3px;
+  .showcase > .row {
+    flex-wrap: wrap;
   }
   .welcome h1 {
     font-size: clamp(40px, 10vw, 68px);

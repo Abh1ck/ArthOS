@@ -1,3 +1,4 @@
+import { Team } from '../components/Team'
 import { Languages } from '../Languages'
 import { specialists } from '../specialists'
 import { useEffect, useState } from 'react'
@@ -162,24 +163,7 @@ export default function Welcome() {
             ))}
           </h2>
           <h3>{t('One question. Six specialists.')}</h3>
-          <div
-            className="row choices"
-            role="group"
-            aria-label={t('Meet the team')}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                const i = (index + (e.key === 'ArrowRight' ? 1 : 5)) % 6
-                change(i)
-                e.currentTarget.querySelectorAll('button')[i]?.focus()
-              }
-            }}
-          >
-            {specialists.map(([id, n], i) => (
-              <button key={id} aria-pressed={index === i} aria-label={t(n)} onClick={() => change(i)}>
-                <Mark index={i} />
-              </button>
-            ))}
-          </div>
+          <Team selected={index} select={change} />
           <div
             className="showcase"
             aria-live="polite"

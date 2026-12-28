@@ -41,6 +41,19 @@ it('requires consent, cancels recording and never uploads cancelled audio', asyn
   expect(voiceRequest).not.toHaveBeenCalled()
 })
 
+it('meters captured PCM and clears bars on cancellation', async () => {
+  const { press } = start()
+  vi.mocked(capture).mockImplementation(async (_, __, chunk) => {
+    chunk?.(new Int16Array(1600).fill(4096))
+    return () => {}
+  })
+  await press('Request microphone access')
+  expect(document.querySelectorAll('.voice-wave i')).toHaveLength(16)
+  expect(document.querySelector<HTMLElement>('.voice-wave i')?.style.transform).toBe('scaleY(0.55)')
+  await press('Cancel')
+  expect(document.querySelector('.voice-wave')).toBeNull()
+})
+
 it('returns an editable transcript without submitting a chat', async () => {
   const { press, onText } = start()
   vi.mocked(capture).mockImplementation(async (_, done) => () => done(encodeWav(new Float32Array(100))))

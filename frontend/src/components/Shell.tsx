@@ -1,7 +1,7 @@
 import { Languages } from '../Languages'
 import { specialists } from '../specialists'
 import { useEffect } from 'react'
-import { motion, AnimatePresence } from 'motion/react'
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react'
 import { Brand, Mark } from './Marks'
 import { Avatar, Drawer } from './Owner'
 import { Floating } from './Munshi'
@@ -46,6 +46,7 @@ const navigation = [
 ]
 
 export function AppShell() {
+  const reduce = useReducedMotion()
   const [menuOpen, setMenuOpen] = useState(false)
   const me = useApi<Me>('/me')
   const approvals = useApi<Page<unknown>>('/approvals?status=pending')
@@ -139,7 +140,7 @@ export function AppShell() {
                 className={({ isActive }) => 'nav-link ' + (isActive ? 'active' : '')}
                 onClick={() => setMenuOpen(false)}
               >
-                <Icon size={18} />
+                <NavMark path={path} fallback={<Icon size={18} />} />
                 <span>{t(label)}</span>
                 {path === '/approvals' && count > 0 && <span className="nav-count">{count}</span>}
               </NavLink>
@@ -189,9 +190,9 @@ export function AppShell() {
         <motion.div
           className="page-container"
           key={location.pathname}
-          initial={{ opacity: 0, y: 6 }}
+          initial={reduce ? false : { opacity: 0, y: 5 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2 }}
+          transition={{ duration: reduce ? 0 : 0.23, ease: [0.22, 1, 0.36, 1] }}
         >
           <Outlet context={() => show(true)} />
         </motion.div>
@@ -208,4 +209,9 @@ export function AppShell() {
       </AnimatePresence>
     </div>
   )
+}
+
+function NavMark({ path, fallback }: { path: string; fallback: React.ReactNode }) {
+  const i = specialists.findIndex(([slug]) => path === '/' + slug)
+  return i >= 0 || path === '/assistant' ? <Mark index={i} size={23} /> : fallback
 }

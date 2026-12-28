@@ -1,12 +1,12 @@
 # ArthOS — The Autonomous Financial Employee
 
-**Team Index Zero** · Abhishek Kumar · Hackathon prototype
+**Team Index Zero** · Abhishek Kumar · Financial software portfolio
 
 ArthOS helps a shop owner answer a question a sales dashboard alone cannot resolve. **Can I pay my suppliers next week, and what can I do if I’m short?** Ask Munshi in English, Hindi or Kannada. It brings together cash, invoices, bills and settlement evidence, then shows which decisions need the owner’s attention.
 
-[Demo readiness](docs/DEMO_READINESS.md) · [Provider configuration](docs/EXTERNAL_CONFIGURATION.md) · [Try the demo](#run-locally) · [Screenshots](#product-tour) · [Architecture](#architecture) · [Verification](#verification) · [Demo video](#demo-video)
+[Portfolio](assets/portfolio/README.md) · [Demo readiness](docs/DEMO_READINESS.md) · [Provider configuration](docs/EXTERNAL_CONFIGURATION.md) · [Try the demo](#run-locally) · [Screenshots](#product-tour) · [Architecture](#architecture) · [Verification](#verification) · [Demo video](#demo-video)
 
-![ArthOS dashboard showing the synthetic merchant’s seven-day cash outlook, revenue and collection mix](assets/screenshots/dashboard.jpg)
+![ArthOS dashboard showing the synthetic merchant’s seven-day cash outlook, revenue and collection mix](assets/portfolio/02-dashboard.png)
 
 > **Local prototype with synthetic financial data.** Owner accounts, financial calculations, agent runs, approvals and local ledger entries work locally. Phone conversations are simulated using typed replies. ArthOS does not place calls, deliver SMS or email, transfer money or verify bank payments.
 
@@ -58,15 +58,19 @@ Munshi stays at the bottom right of the signed-in workspace. Open it alongside a
 
 ## Product tour
 
+[Explore the six specialists](assets/portfolio/04-team.png) · [Munshi conversation](assets/portfolio/03-munshi.png) · [Hindi voice workspace](assets/portfolio/06-multilingual-voice.png) · [AI and MCP architecture](assets/portfolio/05-architecture.png)
+
+The team map explains responsibilities. Selecting a card changes the example without starting an analysis. During a chat, Munshi shows observed work and attaches the specialist outcomes to each new reply. Expand **Financial details** to check the supporting figures.
+
 The images below are genuine browser captures using the public illustration or a synthetic workspace.
 
 | Welcome and interactive preview | Munshi beside the dashboard |
 | --- | --- |
-| ![Welcome page and illustrative cash projection](assets/screenshots/welcome.jpg) | ![Munshi open alongside the dashboard](assets/screenshots/munshi.jpg) |
+| ![Welcome page and illustrative cash projection](assets/screenshots/welcome.jpg) | ![Munshi open alongside the dashboard](assets/portfolio/11-floating-munshi.png) |
 | **Finance Manager** | **Payment Recovery** |
 | ![Cash position and forecast for seven and thirty days](assets/screenshots/forecast.jpg) | ![Reminder controls and overdue invoices](assets/screenshots/recovery.jpg) |
 | **Dark mode** | **Hindi interface** |
-| ![Dark dashboard with the seven-day shortfall](assets/screenshots/dark-mode.jpg) | ![Hindi dashboard at tablet width](assets/screenshots/hindi-dark.jpg) |
+| ![Dark dashboard with the seven-day shortfall](assets/portfolio/07-dashboard-dark.png) | ![Hindi dashboard at tablet width](assets/screenshots/hindi-dark.jpg) |
 
 <details>
 <summary>Mobile views · English welcome and Kannada dashboard</summary>
@@ -196,16 +200,17 @@ Open [ArthOS](http://127.0.0.1:5173/) · [API documentation](http://127.0.0.1:80
 
 | Check | Result |
 | --- | --- |
-| Backend suite | 75 passed |
-| Frontend suite | 34 passed |
+| Backend suite | 76 passed |
+| Frontend suite | 38 passed |
 | TypeScript and production build | Passed with a bundle-size warning |
 | Oxlint | Passed |
 | Original fixture and independently generated fixture | Matching deterministic fingerprints |
 | MCP client over stdio | 20 tools passed |
+| Edge conversation, voice, approval and report checks | 24 combinations across three widths and two themes |
 | Edge specialist layouts | 36 combinations across six pages, three languages and two widths |
 | Edge dashboard checks | 30 combinations across five widths, two themes and three languages |
 
-Phase 9A reran the dashboard matrix and added specialist checks for page overflow and launcher visibility. These checks do not establish full device or accessibility coverage.
+The portfolio pass reran the dashboard matrix and checked 24 layouts across conversations, Hindi voice, approvals and reports. The specialist matrix is from Phase 9A. The [portfolio workflow](assets/portfolio/README.md) also checks keyboard team selection, reduced motion and conversation continuity. These checks do not establish full device or accessibility coverage.
 
 ```powershell
 # From the repository root
@@ -222,12 +227,12 @@ For the optional Windows browser walkthrough run `.\.venv\Scripts\python.exe -m 
 
 ## Current limitations
 
-The forecast uses a fixed synthetic scenario. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. [Gemini routing and receipt extraction](docs/EXTERNAL_CONFIGURATION.md) were exercised with synthetic data. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
+The forecast uses a fixed synthetic scenario. Seeded approvals expire seven days after the scenario date. The local server keeps transient agent indicators in one process. Quick runs may show only the final result. Audio bars use microphone samples or decoded playback when available. Native browser speech only exposes status. Some diagnostics, evidence and date formats remain in English. Recognition depends on browser permissions, available voices and potentially remote speech processing. The project owner verified live Google sign-in. Automated tests covered logout and repeat login with simulated Google responses. Live sign-out and return to the same workspace still need owner confirmation. [Gemini routing and receipt extraction](docs/EXTERNAL_CONFIGURATION.md) were exercised with synthetic data. Typed call simulation can propose a follow-up date. There is no outbound delivery worker, live calling, SMS, email delivery or banking integration. See [known limitations](KNOWN_ISSUES.md).
 
 ## Roadmap
 
 1. Complete Hindi and Kannada coverage and test assistive technology and mobile keyboards.
-2. Plan [Phase 9B.4 · Real AI telephone calls](NEXT_STEPS.md), starting with a controlled, consent-based test scenario.
+2. Keep [Phase 9B.4 · Real AI telephone calls](NEXT_STEPS.md) paused until a controlled, consent-based test scenario is approved.
 3. Review production identity, session protection, retention and deployment controls before handling real records.
 4. Evaluate consent-aware delivery and verified reconciliation with approved providers.
 
@@ -237,4 +242,4 @@ A video link has not been supplied. The [guided demonstration](docs/DEMO_GUIDE.m
 
 ## Developer
 
-**Abhishek Kumar** · Team **Index Zero** · Solo hackathon project
+**Abhishek Kumar** · Team **Index Zero** · Solo development project

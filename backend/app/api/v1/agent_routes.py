@@ -1,3 +1,5 @@
+from threading import Lock
+from uuid import UUID
 from typing import Annotated
 from io import BytesIO
 from PIL import Image
@@ -15,15 +17,51 @@ DB = Annotated[Session, Depends(get_transactional_session)]
 Actor = Annotated[AuthenticatedActor, Depends(get_current_actor)]
 
 
+# Transient hints for the local single-worker server. Durable history comes from AgentRun.
+_active = {}
+_lock = Lock()
+
+
+@router.get("/activity/{execution_id}")
+def running(execution_id: UUID, actor: Actor):
+    with _lock:
+        return list(_active.get((actor.merchant_id, actor.user.id, execution_id), ()))
+
+
+def dispatch(payload, actor, db, request, agent=None):
+    provider = Gemini(request.app.state.settings)
+    if not payload.execution_id:
+        return execute(db, actor, payload, agent, provider)
+    scope = (actor.merchant_id, actor.user.id, payload.execution_id)
+    current = set()
+    with _lock:
+        if scope in _active:
+            raise HTTPException(409, "Duplicate execution identifier")
+        _active[scope] = current
+
+    def observe(key, status):
+        with _lock:
+            if status == "running":
+                current.add(key)
+            else:
+                current.discard(key)
+
+    try:
+        return execute(db, actor, payload, agent, provider, observe)
+    finally:
+        with _lock:
+            _active.pop(scope, None)
+
+
 @router.post("/chat")
 @router.post("/workflows")
 def chat(payload: Task, actor: Actor, db: DB, request: Request):
-    return execute(db, actor, payload, provider=Gemini(request.app.state.settings))
+    return dispatch(payload, actor, db, request)
 
 
 @router.post("/agents/{agent}")
 def run_agent(agent: Agent, payload: Task, actor: Actor, db: DB, request: Request):
-    return execute(db, actor, payload, agent, Gemini(request.app.state.settings))
+    return dispatch(payload, actor, db, request, agent)
 
 
 @router.get("/activity")

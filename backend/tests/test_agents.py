@@ -13,6 +13,28 @@ from app.services.providers import Gemini
 from tests.test_api_v1 import api_client, _auth
 
 
+def test_execution_visibility(api_client, monkeypatch):
+    from uuid import uuid4
+    from app.services import agents
+    client, _, _, token = api_client
+    execution = str(uuid4())
+    path = "/api/v1/activity/" + execution
+    assert client.get(path).status_code == 401
+    client.headers.update(_auth(token))
+    finance = agents.AGENTS["finance"]
+    observed = []
+
+    def inspect(*args):
+        observed.extend(client.get(path).json())
+        return finance(*args)
+
+    monkeypatch.setitem(agents.AGENTS, "finance", inspect)
+    result = client.post("/api/v1/chat", json=dict(question="cash balance", execution_id=execution)).json()
+    assert "finance" in observed
+    assert dict(agent="finance", status="succeeded") in result["executions"]
+    assert client.get(path).json() == []
+
+
 def test_workflow(api_client):
     client, mid, other, token = api_client
     assert client.get("/api/v1/activity").status_code == 401

@@ -1,4 +1,7 @@
+import { useTranscript } from '../components/useTranscript'
 import { stopVoice } from '../services/speech'
+import { Mark } from '../components/Marks'
+import { MunshiMark, Working, ExecutionLine } from '../components/Team'
 import { ReplyDetails } from '../components/ReplyDetails'
 import type { ReplyLanguage } from '../services/sarvam'
 import { VoiceControls } from '../components/VoiceControls'
@@ -17,7 +20,7 @@ import {
   Plus,
   Search,
   Send,
-  Sparkles,
+
   Trash2,
   X,
 } from 'lucide-react'
@@ -28,7 +31,7 @@ type Conversation = {
   id: string
   title: string
   updated_at: string
-  messages: { id: string; role: string; content: string; language: ReplyLanguage; details?: string[] }[]
+  messages: { id: string; role: string; content: string; language: ReplyLanguage; executions?: import('../services/work').Execution[]; details?: string[] }[]
 }
 import { suggestedPrompts } from './pageUtils'
 
@@ -94,6 +97,7 @@ export function AssistantPage() {
   const loadingHistory = history.isLoading
   const historyError = history.error?.message
   const messages = conversations.find((c) => c.id === activeConversationId)?.messages ?? []
+  const transcript = useTranscript(input, listening)
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'nearest' })
   }, [messages.length, activeConversationId])
@@ -313,7 +317,7 @@ export function AssistantPage() {
       <section className="assistant-workspace">
         <div className="assistant-toolbar">
           <div>
-            <span className="assistant-state" />
+            <MunshiMark size={30} />
             <span>Munshi</span>
             <span className="preview-tag">{t(submitting ? 'Processing' : mode)}</span>
           </div>
@@ -339,7 +343,7 @@ export function AssistantPage() {
           {messages.length === 0 ? (
             <div className="assistant-welcome">
               <div className="assistant-symbol">
-                <Sparkles size={22} />
+                <MunshiMark size={52} />
               </div>
               <div className="eyebrow">Munshi</div>
               <h1>
@@ -360,11 +364,12 @@ export function AssistantPage() {
               {messages.map((message) => (
                 <div className={`chat-message ${message.role}`} key={message.id}>
                   <span className="chat-avatar">
-                    {message.role === 'assistant' ? <Sparkles size={15} /> : t('You')}
+                    {message.role === 'assistant' ? <Mark size={32} /> : t('You')}
                   </span>
                   <div>
                     <span className="chat-role">{message.role === 'assistant' ? 'Munshi' : t('You')}</span>
                     <p>{message.content}</p>
+                    <ExecutionLine runs={message.executions} />
                     <ReplyDetails rows={message.details} />
                     {message.role === 'assistant' && message.id === lastAssistantMessageId && /reminder|अनुस्मारक|ಜ್ಞಾಪನೆ/i.test(message.content) && (
                       <>
@@ -386,6 +391,7 @@ export function AssistantPage() {
             </div>
           )}
           <div className="assistant-composer-wrap">
+            <Working surface="assistant" />
             <div className="assistant-capabilities">
               <Link to="/reports">
                 <Clock3 size={13} /> {activity.data?.length ?? 0} {t('Recent agent activity')}
@@ -398,7 +404,7 @@ export function AssistantPage() {
                 answer={messages.filter((m) => m.role === 'assistant').at(-1)}
                 disabled={submitting} onBusy={setListening}
                 onText={(text, lang) => { setInput(text); setDetected(lang) }} />
-              <textarea
+              <textarea ref={transcript}
                 disabled={listening}
                 maxLength={2000}
                 value={input}

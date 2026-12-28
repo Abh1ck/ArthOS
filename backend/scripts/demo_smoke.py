@@ -267,7 +267,7 @@ def walkthrough(ws, secret):
     print("Owner registration, edit, avatar and re-login passed")
 
 
-def main():
+def main(walk=walkthrough):
     processes = []
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         temp = Path(folder)
@@ -286,7 +286,7 @@ def main():
 
             start([sys.executable,"-m","uvicorn","app.main:app","--port","8019","--log-level","warning"],
                   ARTHOS_DATABASE_URL="sqlite:///"+db.as_posix(), ARTHOS_DEMO_LOGIN_SECRET=secret,
-                  ARTHOS_CORS_ORIGINS='["http://127.0.0.1:5187"]',GEMINI_API_KEY="", GEMINI_MODEL="")
+                  ARTHOS_CORS_ORIGINS='["http://127.0.0.1:5187"]',GEMINI_API_KEY="", GEMINI_MODEL="", SARVAM_API_KEY="")
             start(["node","node_modules/vite/bin/vite.js","--host","127.0.0.1","--port","5187","--strictPort","--bypass-lock"],
                   "../frontend", VITE_API_BASE_URL="http://127.0.0.1:8019/api/v1")
             for url in ("http://127.0.0.1:8019/ready","http://127.0.0.1:5187/"):
@@ -299,7 +299,7 @@ def main():
             tabs = json.load(urlopen(f"http://127.0.0.1:{port}/json"))
             with connect(next(t["webSocketDebuggerUrl"] for t in tabs if t["type"]=="page"),
                          max_size=10**7) as ws:
-                walkthrough(ws, secret)
+                walk(ws, secret)
         finally:
             for p in reversed(processes):
                 if p.poll() is None:

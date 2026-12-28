@@ -1,6 +1,10 @@
 # Next steps
 
-## Phase 9B.4 · Real AI telephone calls
+## Portfolio review
+
+Review the [local screenshots](assets/portfolio/README.md) and choose the images for the technical update. Recheck physical voice meters when a provider session is authorized. No publication or paid requests are scheduled.
+
+## Phase 9B.4 · Real AI telephone calls · paused
 
 Phases 9B.3 and 9B.3.1 are fully complete. The owner accepted the physical voice experience. The starting point is the local branch `backup-before-telephony`. The current call simulator and reminder schedule do not dial or dispatch anything.
 

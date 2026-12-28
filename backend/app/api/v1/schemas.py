@@ -327,6 +327,7 @@ class ConversationMessageRequest(BaseModel):
 
 
 class MessageResponse(BaseModel):
+    executions: list[dict[str, str]] = Field(default_factory=list)
     details: list[str] = Field(default_factory=list)
     id: UUID
     role: str

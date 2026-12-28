@@ -79,6 +79,8 @@ def _conversation_response(conversation: Conversation) -> dict[str, object]:
                 "language": ((message.agent_run.tool_metadata or {}).get("reply_language", message.language)
                              if message.role == "assistant" and message.agent_run else message.language),
                 "content": message.content,
+                "executions": ((message.agent_run.tool_metadata or {}).get("executions", [])
+                               if message.role == "assistant" and message.agent_run else []),
                 "details": ((message.agent_run.tool_metadata or {}).get("details", [])
                             if message.role == "assistant" and message.agent_run else []),
                 "created_at": message.created_at,

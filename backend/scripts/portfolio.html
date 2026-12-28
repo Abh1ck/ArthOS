@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>ArthOS · Engineering portfolio</title>
+<style>
+@font-face {font-family:Manrope;src:url('{{font}}') format('woff2');font-weight:200 800}
+*{box-sizing:border-box}
+body{margin:0;background:#0d342a;color:white;font:500 30px/1.42 Manrope,Segoe UI,sans-serif;letter-spacing:-.02em}
+header,footer{display:flex;position:absolute;left:92px;right:92px;align-items:center;justify-content:space-between}
+header{top:68px}footer{bottom:58px;border-top:1px solid #ffffff30;padding-top:24px;color:#b7d7c9;font-size:23px}
+header strong{display:flex;align-items:center;gap:18px;font-size:42px;letter-spacing:-2px}
+header svg{width:64px;height:64px;border:1px solid #ffffff45;border-radius:24px}
+aside,label{color:#9de7c2;font-size:21px;text-transform:uppercase;letter-spacing:.14em;font-weight:800}
+article{display:none;position:absolute;inset:193px 92px 160px}
+[id="01-cover"] .cover,[id="05-architecture"] .arch,[id="09-roadmap"] .road,[id="08-responsive"] .mobile{display:block}
+h1,h2,p{margin:0}
+h1{font-size:85px;letter-spacing:-.055em;line-height:1.09}
+em{font-style:normal;color:#a3ecc2}
+p{color:#c6e1d5;margin-top:30px}
+img{box-shadow:0 28px 64px #051b1755;border:5px solid #ffffff36;border-radius:24px}
+.cover img{position:absolute;right:0;width:1080px;top:52px}
+.cover h1{font-size:88px;margin-top:84px}
+.cover p{width:570px}
+.marks{margin-top:54px;display:flex;gap:16px}
+.marks svg{height:66px;width:66px}
+.road section,.flow{display:grid;gap:24px;grid-template-columns:repeat(3,1fr);margin-top:70px}
+.card{background:#f4faf6;border-radius:32px;color:#10392f;padding:42px}
+.card label{color:#22644b}
+.card p{color:#36594d;font-size:28px}
+.card h2{margin-top:38px;line-height:1.18;letter-spacing:-.04em;font-size:46px}
+.road .card{height:464px}
+.card:last-child{background:#b3edcf}
+.flow{grid-template-columns:430px 560px 590px;gap:78px;margin-top:52px;position:relative}
+.flow div{display:grid;gap:20px}
+.flow .card{position:relative;padding:34px;font-size:26px}
+.flow h2{font-size:36px;margin:0 0 12px}
+.flow .card:after{content:"→";font-size:50px;position:absolute;right:-64px;top:calc(50% - 38px);color:#a3ecc2}
+.flow>.card:last-child:after{content:none}
+.flow .marks{display:flex;gap:10px;margin-top:35px}
+.flow svg{width:56px;height:56px}
+.arch p{font-size:25px}
+.mobile img{position:absolute;left:0;width:1150px;top:28px}
+.mobile img+img{left:auto;right:94px;width:352px;top:-25px;border-radius:38px}
+</style>
+<body id="{{view}}">
+<header><strong>{{logo}}ArthOS</strong><aside>Product engineering &nbsp; / &nbsp; Index Zero</aside></header>
+<article class="cover">
+<h1>One financial<br>assistant.<br><em>Six specialists.</em></h1>
+<p>Munshi helps merchants understand cash flow, review payments and plan their next move.</p>
+<div class="marks">{{0}}{{1}}{{2}}{{3}}{{4}}{{5}}</div>
+<img src="{{02-dashboard}}" alt="ArthOS dashboard">
+</article>
+<article class="arch">
+<h1>How <em>Munshi</em> accesses the books</h1>
+<section class="flow">
+<div><section class="card"><h2>React workspace</h2>Text or voice input<br>Authenticated requests</section>
+<section class="card"><h2>MCP client</h2>FastMCP over stdio<br>20 tools · demo scope</section></div>
+<section class="card"><h2>FastAPI</h2>Merchant scope and permissions apply to both entry points.<br><br>Munshi routes questions to the relevant specialists.
+<div class="marks">{{0}}{{1}}{{2}}{{3}}{{4}}{{5}}</div></section>
+<section class="card"><h2>Financial services</h2>Python computes balances, forecasts and reconciliation from SQLite records.<br><br>Run history retains supporting evidence. Merchants review drafts before any action.</section>
+</section>
+<p>Optional providers &nbsp; / &nbsp; Gemini supports routing. Sarvam handles speech. MCP has no payment execution tool.</p>
+</article>
+<article class="road">
+<h1>From financial records to <em>conversation</em></h1>
+<section>
+<div class="card"><label>01 &nbsp; / &nbsp; Foundation</label><h2>Merchant<br>workspace</h2><p>Cash forecasts, payment checks, reconciliation and approval history share a merchant-scoped ledger.</p></div>
+<div class="card"><label>02 &nbsp; / &nbsp; Integrated</label><h2>Multilingual<br>Munshi</h2><p>Six specialists, Gemini routing and Sarvam voice support questions in English, Hindi and Kannada.</p></div>
+<div class="card"><label>03 &nbsp; / &nbsp; Planned · paused</label><h2>Telephone<br>workflows</h2><p>Future work will need explicit consent, approval boundaries and audit records. Calling remains disabled.</p></div>
+</section></article>
+<article class="mobile"><img src="{{07-dashboard-dark}}" alt="Desktop overview in dark mode"><img src="{{08-mobile}}" alt="Mobile overview in light mode"></article>
+<footer><span>ArthOS &nbsp; / &nbsp; The Autonomous Financial Employee</span><span>Local prototype &nbsp; · &nbsp; Synthetic demo</span></footer>
+</body></html>

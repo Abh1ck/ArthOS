@@ -1,0 +1,98 @@
+/* Shared identity and request states */
+.insignia :is(.detail,.spark) { transform-box:fill-box; transform-origin:center }
+.insignia.finance { --gesture: ledger }
+.insignia.recovery { --gesture: return-arc }
+.insignia.reconciliation { --gesture: match }
+.insignia.security { --gesture: verify }
+.insignia.growth { --gesture: sprout }
+.insignia.voice { --gesture: signal }
+:is(button,a,.activity-row):is(:hover,:focus-visible) .insignia .detail {
+  animation:var(--gesture) .54s var(--ease);
+}
+@keyframes ledger { 45% { transform:translateY(-4px) } }
+@keyframes return-arc { 45% { transform:rotate(-32deg) } }
+@keyframes match { 45% { transform:translateX(-5px) } }
+@keyframes verify { 45% { transform:scale(1.22) } }
+@keyframes sprout { 45% { transform:translateY(-2px) rotate(9deg) } }
+@keyframes signal { 25%,75% { transform:scaleY(.52) } }
+.idle .spark { animation:breathe 5s ease-in-out infinite }
+.listening .spark { animation:breathe 1.1s ease-in-out infinite; fill:#92f9c5 }
+.thinking .spark { animation:orbit 1.2s linear infinite }
+.speaking .spark { animation:signal .86s ease-in-out infinite }
+.success .spark { animation:verify .65s ease-out; fill:#74ffbc }
+.error .spark { animation:alert-dot .4s ease-in-out; fill:#ff9d8b }
+@keyframes breathe { 50% { transform:scale(.73); opacity:.8 } }
+@keyframes orbit { from {transform:rotate(0deg) translateX(4px)} to { transform:rotate(360deg) translateX(4px) } }
+@keyframes alert-dot { 25% {transform:translateX(-4px)} 75% {transform:translateX(4px)} }
+
+.team-atlas { container-type:inline-size; color:var(--text); text-align:left; margin:20px auto 30px; max-width:1240px }
+.welcome section.team-atlas { padding:24px; background:var(--surface); border-radius:20px; box-shadow:var(--shadow) }
+.team-caption { color:var(--green-dark); font-size:12px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:18px }
+.team-network { position:relative; display:grid; grid-template-columns: 36% 28% 36%; grid-auto-flow:column; grid-template-rows:repeat(3,1fr); gap:16px 0 }
+.connections { position:absolute; inset:0 36%; width:28%; height:100%; pointer-events:none }
+.team-core { grid-area:1/2/4/3; place-self:center; display:grid; justify-items:center; position:relative; width:60%; text-align:center; gap:6px; padding:12px 2px; background:var(--surface) }
+.team-network small { display:block; color:var(--text-secondary); font-size:13px; line-height:1.52; margin-top:4px }
+.team-network strong { font-size:16px; line-height:1.4; font-weight:800 }
+.team-network button {
+  display:flex; align-items:center; gap:16px; text-align:left; background:var(--surface-raised);
+  color:var(--text); border:1px solid var(--border); border-radius:16px; padding:18px;
+  box-shadow:var(--shadow); transition:box-shadow .2s,transform .2s var(--ease),border-color .2s;
+}
+.team-network button:is(:hover,:focus-visible) { transform:translateY(-2px); box-shadow:0 12px 24px -12px color-mix(in srgb,var(--agent) 38%,transparent) }
+.team-network button[aria-pressed=true] { border-color:var(--agent); box-shadow:inset 4px 0 var(--agent),var(--shadow); background:color-mix(in srgb,var(--agent) 7%,var(--surface)) }
+.team-example { display:flex; gap:6px 16px; flex-wrap:wrap; justify-content:center; padding:15px; border-radius:14px; margin-top:20px; background:var(--green-soft); color:var(--green-dark); font-size:14px }
+.team-example small { display:none }
+@container (max-width: 800px) {
+  .team-network { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; grid-template-rows:auto; grid-auto-flow:row }
+  .team-network button { flex-direction:column; padding:12px 6px; text-align:center; gap:8px; overflow-wrap:anywhere }
+  .team-network button strong { font-size:13px }
+  .team-core { grid-area:1/1/2/3; width:100%; padding:0 0 12px; gap:2px }
+  .connections,.team-network button small { display:none }
+  .team-network button { min-height:116px }
+  .team-network button[aria-pressed=true] { box-shadow:inset 0 -4px var(--agent),var(--shadow) }
+  .team-example small { display:block; font-size:13px }
+}
+.execution-line,.munshi-title,.execution-line span { display:flex; align-items:center; gap:8px; flex-wrap:wrap }
+.execution-line span { font-size:12px; font-weight:700; color:var(--text-secondary); margin:6px 0 }
+.execution-line { padding:3px 0 }
+.chat-message.assistant .chat-avatar { width:32px; height:32px }
+.chat-message .chat-role { color:var(--text-secondary); font-size:13px; font-weight:700 }
+.chat-message.assistant .chat-avatar,.assistant-welcome .assistant-symbol { background:transparent; border:none }
+.chat-message p,.popup .stack p,.voice-response p { font-size:15px; line-height:1.65; color:var(--text); border-radius:14px; padding:14px 18px }
+.chat-message.assistant > div > p,.popup .stack p:not(.mine) { background:var(--surface-raised); border:1px solid var(--border-soft); box-shadow:var(--shadow); border-top-left-radius:3px }
+.chat-message.user p,.popup .stack p.mine { background:var(--green-soft); color:var(--green-dark); border-top-right-radius:3px }
+.reply-details { color:var(--text-secondary); line-height:1.6 }
+.reply-details summary { color:var(--green-dark); padding:6px 0 }
+.assistant-composer { box-shadow:var(--shadow); border-radius:18px }
+.floating .launcher { box-shadow:0 6px 20px #082d2230; transition:transform .22s var(--ease) }
+.floating .popup { border-radius:22px; height:min(710px,calc(100dvh - 104px)) }
+.popup .quick-links .text-link {
+  background:var(--surface-subtle); border:1px solid var(--border); border-radius:20px;
+  padding:7px 10px; font-size:12px; min-height:36px; line-height:1.3;
+}
+.popup .quick-links .text-link:hover { text-decoration:none; background:var(--green-soft) }
+.popup > form .button-quiet { border:1px solid var(--border); border-radius:12px }
+.popup > form .button-quiet[aria-pressed=true] { background:var(--green-soft); color:var(--green-dark) }
+.popup > header { background:var(--surface-subtle) }
+.page-container :focus-visible { scroll-margin-block:90px }
+.floating .popup:focus-visible { outline:2px solid var(--focus); outline-offset:3px }
+.app-footer { padding-bottom:calc(72px + env(safe-area-inset-bottom)) }
+.voice-controls > .insignia { margin-bottom:12px }
+.voice-wave i { width:3px; height:17px; border-radius:4px; background:var(--green); transition:transform 85ms linear }
+.munshi-voice:is([data-phase=Listening],[data-phase=Speaking]) small { font-weight:700; color:var(--green-dark) }
+:is(.popup,.assistant-composer,.voice-layout):has([data-phase=Listening]) textarea { color:var(--text); opacity:1; background:var(--green-soft); border-color:var(--green); line-height:1.6 }
+.voice-transcript textarea { font-size:16px; line-height:1.7 }
+@media(min-width:1480px) {
+  main:has(+ .floating .popup) { padding-right:455px }
+}
+@media(max-width:760px) {
+  .popup .quick-links .text-link { min-height:44px }
+  .assistant-page .assistant-toolbar-actions .button { min-height:44px; min-width:44px }
+  .munshi-voice .icon-button,.popup .icon-button { width:44px; height:44px }
+  .welcome section.team-atlas { padding:14px }
+  .chat-message p,.popup .stack p { padding:10px 12px; font-size:14px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .insignia *, .team-network button,.floating .launcher { animation:none!important; transition:none!important; transform:none!important }
+  .voice-wave { display:none }
+}

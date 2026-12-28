@@ -3,7 +3,7 @@ import type { Language } from '../types'
 
 export type ReplyLanguage = Language | 'Hinglish'
 export type SpeechConfig = { configured: boolean; voices: Record<ReplyLanguage, string[]> }
-export type SpeechMessage = { id: string; content: string; language: ReplyLanguage; details?: string[] }
+export type SpeechMessage = { executions?: import('./work').Execution[]; id: string; content: string; language: ReplyLanguage; details?: string[] }
 export type InputLanguage = Language | 'Auto' | 'Hinglish'
 
 export async function voiceRequest(path: string, signal: AbortSignal, body?: Blob) {

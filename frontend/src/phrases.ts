@@ -1,4 +1,7 @@
 export const phrases:Record<string,[string,string]> = {
+ "Team architecture": ["टीम की संरचना", "ತಂಡದ ರಚನೆ"],
+ "Coordinates the specialists": ["विशेषज्ञों का समन्वय करता है", "ತಜ್ಞರನ್ನು ಸಂಯೋಜಿಸುತ್ತದೆ"],
+ "Example question": ["उदाहरण प्रश्न","ಮಾದರಿ ಪ್ರಶ್ನೆ"],
  "Financial details": [
   "वित्तीय विवरण",
   "ಹಣಕಾಸಿನ ವಿವರಗಳು"

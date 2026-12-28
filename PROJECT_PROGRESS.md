@@ -1,5 +1,17 @@
 # Project progress
 
+## 28 December 2026 · V1–V6 identity and portfolio
+
+- V1–V2. Shared original marks in `components/Marks.tsx` and the keyboard-operable map in `components/Team.tsx` replace the icon-only selector. Landing, sidebar, dashboard, reports and conversations use the same six identities.
+- V3. The orchestrator reports actual start and finish transitions. Chat accepts an optional execution UUID. Authenticated `GET /api/v1/activity/{execution_id}` returns only the active slugs for the same merchant, user and request. Entries are removed on exit. This ephemeral view is process-local. Short operations can complete between polls. Outcomes come from run metadata on the new assistant messages, including failures. No backfill, schema or financial rule changes.
+- V4. `VoiceControls.tsx`, `services/wave.ts` and `useTranscript.ts` follow the latest transcript while recording and meter real PCM and decoded audio at playback time. Text status remains available without audio samples. No change to Sarvam voices, billing, consent or the speech protocol.
+- V5. `identity.css`, the shell and Munshi surfaces add restrained motion, focus handling and a wide-screen conversation rail. Reduced motion suppresses movement and waveform bars. The mobile landing decoration now fits at 390px.
+- V6. `backend/scripts/portfolio.py` uses the isolated demo harness and `portfolio.html` to create [portfolio assets](assets/portfolio/README.md). Edge verified keyboard selection, reduced motion, Escape focus return and a two-turn conversation across the floating and full views. The 30 dashboard checks used three languages and two themes. An additional 24 checks covered two themes and three widths on four pages. These checks cover horizontal overflow and launcher presence, without physical device or screen-reader certification.
+
+Backend tests passed 76/76 with one warning. Frontend tests passed 38/38 along with TypeScript, lint and build. Vite still reports a large chunk. Read-only fixture validation matched the previous fingerprint. A dated approval regression expected rejection after the seed had expired. The test now controls its clock and asserts both pre-expiry rejection and post-expiry expiration. Runtime policy and seed data remain unchanged.
+
+Next step is a local portfolio review, including physical microphone and playback checks only when provider use is authorized. Telephony stays paused.
+
 ## Phase 9B.3 and 9B.3.1 · fully completed
 
 The project owner completed physical acceptance testing and confirmed progressive transcription, automatic transcript corrections, multilingual replies, Chaitra’s natural female voice and concise financial answers.

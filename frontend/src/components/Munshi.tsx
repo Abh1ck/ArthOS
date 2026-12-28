@@ -1,10 +1,11 @@
+import { useTranscript } from './useTranscript'
 import { specialists } from '../specialists'
 import { useState, useEffect, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { Maximize2, Minus, Send, Plus, X, History } from 'lucide-react'
 import { thread, chooseThread, command } from '../services/munshi'
-import { Mark } from './Marks'
+import { ExecutionLine, Working, MunshiMark } from './Team'
 import { t, useLocale, languages } from '../i18n'
 import { chat, useApi, type Page } from '../services/api'
 import { type Owner, details, saveProfile, problem } from '../services/owner'
@@ -36,11 +37,17 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
   const q = useApi<Page<Conversation>>('/conversations?page_size=100')
   const messages = q.data?.items.find((x) => x.id === id)?.messages || []
   const answer = messages.filter((x) => x.role === 'assistant').at(-1)
+  const launcher = useRef<HTMLButtonElement>(null)
+  const popup = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (open) popup.current?.focus({ preventScroll: true })
+  }, [open])
   const end = useRef<HTMLDivElement>(null)
   const [listening, setListening] = useState(false)
   const [detected, setDetected] = useState<ReplyLanguage>()
   const [override, setOverride] = useState<ReplyLanguage>()
   const [autoId, setAutoId] = useState<string>()
+  const transcript = useTranscript(input, listening)
   useEffect(() => {
     sessionStorage.setItem('welcome', '1')
     const timer = setTimeout(() => greet(false), 6500)
@@ -86,6 +93,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
     }
   })
   function hide() {
+    launcher.current?.focus({ preventScroll: true })
     greet(false)
     toggle(false)
     stopVoice()
@@ -132,7 +140,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
     status('Processing')
     try {
       stopVoice()
-      const reply = await chat(text, override, id, undefined, undefined, page, detected)
+      const reply = await chat(text, override, id, undefined, undefined, page, detected, 'floating')
       setAutoId(reply.message_id)
       set('')
       chooseThread(reply.conversation_id)
@@ -170,6 +178,12 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
         {open && (
           <motion.section
             key="chat"
+            ref={popup}
+            id="floating-conversation"
+            tabIndex={-1}
+            onKeyDown={event => {
+              if (event.key === 'Escape' && !event.defaultPrevented) hide()
+            }}
             aria-label="Munshi"
             className="popup"
             initial={{ opacity: 0, y: 15 }}
@@ -178,7 +192,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
             transition={{ duration: 0.18 }}
           >
             <header className="row between">
-              <strong>Munshi</strong>
+              <strong className="munshi-title"><MunshiMark size={30}/>Munshi</strong>
               <div className="row">
                 <button
                   className="icon-button"
@@ -243,7 +257,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                 <div className="stack pad">
                   {!messages.length && (
                     <>
-                      <Mark />
+                      <MunshiMark size={38}/>
                       <strong>{t('Hello! What would you like to do for your business today?')}</strong>
                       <Button variant="secondary" onClick={() => void submit(t(quick[2]))}>
                         {t(quick[2])}
@@ -253,7 +267,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                   {messages.map((m, i) => (
                     <div key={i}><p className={m.role === 'user' ? 'mine' : ''}>
                       {m.content}
-                    </p><ReplyDetails rows={m.details} /></div>
+                    </p><ExecutionLine runs={m.executions}/><ReplyDetails rows={m.details} /></div>
                   ))}
                   {proposal && (
                     <Button
@@ -270,7 +284,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                       {t('Save changes')} · {proposal}
                     </Button>
                   )}
-                  <div className="row">
+                  <div className="row quick-links">
                     <button
                       className="text-link"
                       onClick={() => {
@@ -306,7 +320,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                 <small role="status">
                   {t(state)} {mode && ' · ' + t(mode)}
                 </small>
-                <textarea
+                <textarea ref={transcript}
                   className="entry"
                   maxLength={2000}
                   aria-label={t('Message Munshi')}
@@ -321,6 +335,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                     }
                   }}
                 />
+                <Working surface="floating" />
                 <VoiceControls draft={input} autoId={autoId} answer={answer}
                   onLanguage={(value) => setOverride(value === 'Auto' ? undefined : value)} language={language} muted={muted}
                   disabled={state === 'Processing'} onBusy={setListening}
@@ -328,6 +343,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
                 <div className="row between">
                   <button
                     type="button"
+                    className="button button-quiet"
                     aria-pressed={muted}
                     onClick={() => {
                       mute(!muted)
@@ -351,6 +367,8 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
         )}
       </AnimatePresence>
       <button
+        ref={launcher}
+        aria-controls={open ? 'floating-conversation' : undefined}
         className={'launcher ' + state}
         aria-label="Munshi"
         aria-expanded={open}
@@ -362,7 +380,7 @@ export function Floating({ owner, profile }: { owner: Owner; profile: () => void
           }
         }}
       >
-        <Mark size={46} />
+        <MunshiMark size={40} />
         <b>Munshi</b>
       </button>
     </div>

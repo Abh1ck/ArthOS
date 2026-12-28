@@ -1,3 +1,4 @@
+import { Team } from '../components/Team'
 import { useOwner } from '../services/owner'
 import { t } from '../i18n'
 import { useState } from 'react'
@@ -268,6 +269,7 @@ export function DashboardPage() {
           </Link>
         }
       >
+        <Team />
         <Activity runs={runs.data.slice(0, 3)} />
       </Panel>
     </div>

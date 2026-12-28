@@ -1,3 +1,4 @@
+import { useWork, type ChatSurface, type Execution } from './work'
 import { QueryClient, useQuery } from '@tanstack/react-query'
 import { create } from 'zustand'
 import type { Language } from '../types'
@@ -11,6 +12,31 @@ export const useSession = create(() => ({
   token: sessionStorage.getItem('arthos-token'),
   expires: Number(sessionStorage.getItem('arthos-expires')),
 }))
+function track(id: string, surface: ChatSurface) {
+  const session = useSession.getState().token
+  let done = false
+  let timer: number
+  function update(names: string[]) {
+    useWork.setState(({ jobs }) => ({ jobs: { ...jobs, [id]: { surface, names } }, result: '' }))
+  }
+  async function sample() {
+    if (done || useSession.getState().token !== session) return
+    const names = await request<string[]>('/activity/' + id).catch(() => [])
+    if (done || useSession.getState().token !== session) return
+    update(names)
+    timer = window.setTimeout(sample, 300)
+  }
+  update([])
+  timer = window.setTimeout(sample, 150)
+  return (result: string) => {
+    done = true
+    clearTimeout(timer)
+    if (useSession.getState().token !== session) return
+    const jobs = { ...useWork.getState().jobs }
+    delete jobs[id]
+    useWork.setState({ jobs, result })
+  }
+}
 export function logout() {
   const token = useSession.getState().token
   if (token?.startsWith('owner_'))
@@ -23,6 +49,7 @@ export function logout() {
   sessionStorage.removeItem('arthos-expires')
   useSession.setState({ token: null, expires: 0 })
   cache.clear()
+  useWork.setState({ jobs: {}, voice: '', result: '' })
 }
 export async function request<T>(
   path: string,
@@ -71,6 +98,7 @@ export function beginSession(data: Token) {
   sessionStorage.removeItem('welcome')
   const expires = Date.now() + data.expires_in * 1000
   cache.clear()
+  useWork.setState({ jobs: {}, voice: '', result: '' })
   sessionStorage.setItem('arthos-token', data.access_token)
   sessionStorage.setItem('arthos-expires', String(expires))
   useSession.setState({ token: data.access_token, expires })
@@ -107,6 +135,7 @@ export type Run = {
   details: { task: string; services: string[]; approval_required: boolean; evidence: unknown }
 }
 export type Reply = {
+  executions?: Execution[]
   message_id?: string
   conversation_id: string
   answer: string
@@ -124,19 +153,29 @@ export const chat = async (
   invoice_id?: string,
   page?: string,
   heard?: Language | 'Hinglish',
+  surface: ChatSurface = invoice_id ? 'draft' : agent ? 'agent' : 'assistant',
 ) => {
-  const reply = await request<Reply>(agent ? '/agents/' + agent : '/chat', {
-    question,
-    language,
-    heard,
-    conversation_id,
-    invoice_id,
-    page,
-  })
-  void cache.invalidateQueries({
-    predicate: (q) => /^\/(activity|conversations|approvals)/.test(String(q.queryKey[0])),
-  })
-  return reply
+  const execution_id = globalThis.crypto?.randomUUID?.()
+  const finish = execution_id && track(execution_id, surface)
+  let result = 'error'
+  try {
+    const reply = await request<Reply>(agent ? '/agents/' + agent : '/chat', {
+      execution_id,
+      question,
+      language,
+      heard,
+      conversation_id,
+      invoice_id,
+      page,
+    })
+    void cache.invalidateQueries({
+      predicate: (q) => /^\/(activity|conversations|approvals)/.test(String(q.queryKey[0])),
+    })
+    if (!reply.failed) result = 'success'
+    return reply
+  } finally {
+    if (finish) finish(result)
+  }
 }
 export const money = (p: number | null) =>
   p == null ? '—' : new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR' }).format(p / 100)

@@ -1,3 +1,4 @@
+import { Working, ExecutionLine } from '../components/Team'
 import { t } from '../i18n'
 import { useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
@@ -45,10 +46,12 @@ export function RecoveryPage() {
       <div className="synthetic-note">
         {t('Draft only · Requires human review · No messages, calls or payment posting')}
       </div>
+      {draft.isPending && <Working surface="draft"/>}
       {draft.error && <p role="alert">{draft.error.message}</p>}
       {draft.data && (
         <Panel title="Draft review">
           <p className="voice-response">{draft.data.answer}</p>
+          <ExecutionLine runs={draft.data.executions}/>
           <Link className="button button-secondary" to="/approvals">
             {t('Review approvals')}
           </Link>

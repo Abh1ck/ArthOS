@@ -21,6 +21,7 @@ class Task(BaseModel):
     language: Literal["English", "Hindi", "Kannada", "Hinglish"] | None = None
     heard: Literal["English", "Hindi", "Kannada", "Hinglish"] | None = None
     conversation_id: UUID | None = None
+    execution_id: UUID | None = None
     invoice_id: UUID | None = None
     page: Literal["dashboard","assistant","finance","recovery","reconciliation","security","growth","voice","transactions","settings","approvals","reports"] | None = None
 
@@ -32,7 +33,7 @@ def activity(db, mid):
                                 .order_by(AgentRun.started_at.desc()).limit(100))]
 
 
-def execute(db, actor, task, agent=None, provider=None):
+def execute(db, actor, task, agent=None, provider=None, observe=None):
     mid, uid = actor.merchant_id, actor.user.id
     q = task.question
     conversational = agent in (None, "voice")
@@ -71,11 +72,15 @@ def execute(db, actor, task, agent=None, provider=None):
                        agent_name=a.NAMES[key], status="running", started_at=utc_now())
         db.add(run)
         db.flush()
+        if observe:
+            observe(key, run.status)
         return run
 
     def finish(run, services, evidence, failed=False, approval=False):
         run.completed_at = utc_now()
         run.status = "failed" if failed else "succeeded"
+        if observe:
+            observe(next(k for k, name in a.NAMES.items() if name == run.agent_name), run.status)
         if failed:
             run.error_code = "analysis_failed"
             run.error_summary = "Analysis unavailable. Check inputs and retry."
@@ -96,6 +101,7 @@ def execute(db, actor, task, agent=None, provider=None):
         raise ServiceValidationError("Select recovery to request a reminder")
     requested = set(selected)
     findings, answers, ids, evidence = {}, [], [], []
+    executions = []
     failed = False
     for key in selected:
         run = begin(key)
@@ -115,6 +121,7 @@ def execute(db, actor, task, agent=None, provider=None):
         except Exception:
             finish(run, services, {}, True, draft)
             failed = True
+            executions.append(dict(agent=key, status=run.status))
             answers.append(run.agent_name + " · " + run.error_summary)
             continue
         findings[key] = encoded
@@ -127,6 +134,7 @@ def execute(db, actor, task, agent=None, provider=None):
         if not (voice and ((topic == "gap" and key not in requested) or (topic == "conditional" and key == "finance"))):
             answers.append(answer)
         finish(run, services, encoded, approval=draft)
+        executions.append(dict(agent=key, status=run.status))
         if voice and topic == "gap" and key == "finance" and result["week"].projected_shortage_paise:
             selected.extend(k for k in ("recovery", "reconciliation", "growth") if k not in selected)
     if voice:
@@ -135,10 +143,12 @@ def execute(db, actor, task, agent=None, provider=None):
             answers.append(tip)
         services = ["classify", "explain"] + (["Gemini.route"] if plan else [])
         finish(voice, services, dict(runs=ids, mode=mode, provider_status=status), failed)
-        voice.tool_metadata = {**voice.tool_metadata, "primary": a.NAMES[selected[0]], "topic": topic,
+        voice.tool_metadata = {**voice.tool_metadata, "executions": executions, "primary": a.NAMES[selected[0]], "topic": topic,
                                "reply_language": spoken, "details": evidence, "detail": "references" in q.lower()}
+    else:
+        run.tool_metadata = {**run.tool_metadata, "executions": executions}
     content = "\n\n".join(answers)
     response = add_message(db, mid, cid, content, role="assistant", language=language,
                 agent_run_id=voice.id if voice else ids[0])
     return dict(message_id=response.id, conversation_id=cid, answer=content, details=evidence, language=spoken if voice else language, results=findings,
-                mode=mode, provider_status=status, failed=failed, run_ids=ids, synthetic=True)
+                mode=mode, provider_status=status, failed=failed, run_ids=ids, executions=executions, synthetic=True)

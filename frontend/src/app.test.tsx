@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { login, logout, request, chat, money, useSession } from './services/api'
+import { useWork } from './services/work'
 import App from './App'
 import { initialDemoData } from './data/mockData'
 import { useConversationStore } from './store/useConversationStore'
@@ -42,6 +43,33 @@ describe('workspace interactions', () => {
     expect(window.location.pathname).toBe('/login')
   })
 
+  it('associates active agents with the request and clears them when chat finishes', async () => {
+    vi.useFakeTimers()
+    try {
+      let complete!: (response: Response) => void
+      const deferred = new Promise<Response>(resolve => { complete = resolve })
+      const fetcher = vi.fn()
+        .mockResolvedValueOnce(Response.json({ access_token: 'demo-token', expires_in: 60 }))
+        .mockReturnValueOnce(deferred)
+        .mockResolvedValueOnce(Response.json(['finance']))
+      vi.stubGlobal('fetch', fetcher)
+      await login('merchant', 'owner', 'test-key')
+      const result = chat('cash')
+      const { execution_id } = JSON.parse(fetcher.mock.calls[1][1].body)
+      expect(useWork.getState().jobs[execution_id].names).toEqual([])
+      await vi.advanceTimersByTimeAsync(151)
+      expect(fetcher.mock.calls[2][0]).toContain('/activity/' + execution_id)
+      expect(useWork.getState().jobs[execution_id]).toEqual({ surface: 'assistant', names: ['finance'] })
+      complete(Response.json({ answer: 'answer', results: {} }))
+      await result
+      await vi.advanceTimersByTimeAsync(600)
+      expect(fetcher).toHaveBeenCalledTimes(3)
+      expect(useWork.getState().jobs).toEqual({})
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('exchanges credentials once and sends only a bearer for chat', async () => {
     const fetcher = vi
       .fn()
@@ -56,7 +84,10 @@ describe('workspace interactions', () => {
       'Content-Type': 'application/json',
       Authorization: 'Bearer demo-token',
     })
-    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({ question: 'cash', language: 'Hindi' })
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
+      question: 'cash', language: 'Hindi',
+      execution_id: expect.stringMatching(/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/),
+    })
     await expect(request('/me')).rejects.toThrow()
     expect(useSession.getState().token).toBeNull()
     expect(money(12345)).toContain('123.45')
